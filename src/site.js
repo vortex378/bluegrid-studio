@@ -258,7 +258,7 @@
       var tr = $('.wk-tr', sec);
       sec.classList.add('pinned');
       var dist = function () { return Math.max(0, tr.scrollWidth - innerWidth); };
-      G.to(tr, { x: function () { return -dist(); }, ease: 'none', scrollTrigger: { trigger: sec, start: 'top top', end: function () { return '+=' + dist(); }, pin: true, scrub: 0.5, invalidateOnRefresh: true, anticipatePin: 1 } });
+      G.to(tr, { x: function () { return -dist(); }, ease: 'none', scrollTrigger: { trigger: sec, start: 'top top', end: function () { return '+=' + Math.round(dist() * (innerWidth < 700 ? 0.5 : 0.62)); }, pin: true, scrub: 0.5, invalidateOnRefresh: true, anticipatePin: 1 } });
     }
     var list = $$('.wl a[data-img]', main);
     if (list.length && FINE) {

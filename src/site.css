@@ -143,7 +143,7 @@ body.mo .hd-logo .logo{filter:brightness(0) invert(1)}
 /* packages */
 .pk{position:relative;z-index:2;background:var(--blue);color:#fff;padding-block:clamp(64px,9vw,150px) clamp(56px,7vw,110px);border-radius:clamp(26px,3vw,48px) clamp(26px,3vw,48px) 0 0}
 .pk .lead{color:rgba(255,255,255,.82)}
-.pk-bar{display:grid;gap:16px;margin-bottom:clamp(28px,4vw,52px)}
+.pk-bar{display:grid;gap:16px;margin-bottom:clamp(28px,4vw,52px)}.pk-bar>*{min-width:0}
 .pk-ld{max-width:62ch;font-size:15.5px;color:rgba(255,255,255,.82);min-height:3.1em}
 .tg{position:relative;display:inline-flex;justify-self:start;padding:4px;border-radius:999px;background:rgba(0,15,57,.07);max-width:100%}
 .tg button{position:relative;z-index:1;height:44px;padding:0 18px;border:0;background:none;border-radius:999px;cursor:pointer;font-weight:600;font-size:14.5px;white-space:nowrap;transition:color .35s}
@@ -152,7 +152,8 @@ body.mo .hd-logo .logo{filter:brightness(0) invert(1)}
 .pk .tg{background:rgba(255,255,255,.16)}
 .pk .tg button[aria-selected=true]{color:var(--blue)}
 .pk .tg-i{background:#fff}
-@media (max-width:560px){.tg{display:flex;width:100%}.tg button{flex:1 1 auto;padding:0 10px;font-size:13.5px}}
+@media (max-width:560px){.tg{display:flex;width:100%}.tg button{flex:1 1 0;min-width:0;padding:0 10px;font-size:13.5px}}
+@media (max-width:400px){.tg button{white-space:normal;height:auto;min-height:44px;padding:6px 8px;line-height:1.15;font-size:13px}}
 .pk-g{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:calc(var(--g)*-1);padding:6px var(--g) 18px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .pk-g::-webkit-scrollbar{display:none}
 .pk-g[hidden]{display:none}
@@ -598,3 +599,8 @@ html.ivlock,html.ivlock body{overflow:hidden}
 .legal table{width:100%;margin-top:14px;border-collapse:collapse;font-size:15px}.legal th,.legal td{padding:10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 @media (min-width:760px){.lf-g{grid-template-columns:1fr 1fr}.fl.full{grid-column:1/-1}.sc-f{grid-template-columns:auto 1fr auto}.sc-f .btn{grid-column:auto;margin-top:0}.sc-recs{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}}
 @media (min-width:1000px){.bk{grid-template-columns:1fr 1.25fr;align-items:center;gap:64px}}
+/* larger tap areas on touch screens, without moving anything */
+@media (pointer:coarse){
+.hd-logo,.crumb a,.ft-g a,.ft-b a,.lnk,.mn-f p a,.cta-i a,.bk-n a,.lf .ck a{position:relative}
+.hd-logo::after,.crumb a::after,.ft-g a::after,.ft-b a::after,.lnk::after,.mn-f p a::after,.cta-i a::after{content:"";position:absolute;inset:-9px -6px}
+}
