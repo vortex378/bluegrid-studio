@@ -133,11 +133,6 @@
       "permanent": true
     },
     {
-      "source": "/scanner",
-      "destination": "/",
-      "permanent": true
-    },
-    {
       "source": "/pricing",
       "destination": "/paketat",
       "permanent": true
@@ -149,11 +144,6 @@
     },
     {
       "source": "/contact",
-      "destination": "/kontakt",
-      "permanent": true
-    },
-    {
-      "source": "/book-consultation",
       "destination": "/kontakt",
       "permanent": true
     }

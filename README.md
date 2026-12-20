@@ -21,7 +21,7 @@ This branch is independent of `main` (the BlueGrid site) and shares no history w
 ## Before replacing altus.al
 
 1. Build with `INDEX=1` and remove the `X-Robots-Tag` header from `vercel.json`.
-2. Keep the legal pages (`/legal/privacy-policy/`, `/legal/cookie-policy/`, `/legal/terms/`) and the English site (`/en/`).
+2. Keep the pages this concept links to on the current site: booking (`/book-consultation/`), website scanner (`/scanner/`), the legal pages (`/legal/...`) and the English site (`/en/`).
 3. Keep the redirects, then submit `https://altus.al/sitemap.xml` in Google Search Console and Bing Webmaster Tools.
 
 The chat launcher loads the HighLevel widget already connected on altus.al (widget `6aa2e576aabe9abc84feda61`) only when a visitor opens it. It uses the same element id as the `altus-core` plugin, so the two never appear twice.
