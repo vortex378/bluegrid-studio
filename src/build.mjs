@@ -251,7 +251,7 @@ const page = ({ file, title, desc, key, shape, nav = '', body }) => {
 </head>
 <body>
 <a class="skip" href="#main">Kalo te përmbajtja</a>
-<div class="iv" id="iv"><video muted playsinline preload="none" disablepictureinpicture disableremoteplayback aria-hidden="true"></video><button class="iv-skip" type="button">Kalo intron</button><img class="iv-logo" src="/assets/logos/altus.png" alt="" width="719" height="220"></div>
+<div class="iv" id="iv"><video muted playsinline preload="none" disablepictureinpicture disableremoteplayback aria-hidden="true"></video><img class="iv-logo" src="/assets/logos/altus.png" alt="" width="719" height="220"></div>
 <script>(function(){var h=document.documentElement,c=navigator.connection;if(!h.classList.contains('intro'))return;if(c&&(c.saveData||/2g/.test(c.effectiveType||''))){h.classList.remove('intro');return}var m=document.querySelector('meta[name=theme-color]');if(m)m.content='#050e2b';var v=document.querySelector('#iv video');v.muted=true;v.src='/assets/intro.mp4?v=${VER}';try{var p=v.play();if(p&&p.catch)p.catch(function(){window.__ivFail=1})}catch(e){window.__ivFail=1}})()</script>
 <div class="tr" id="tr" aria-hidden="true"><span class="tr-t"><b id="trT"></b></span></div>
 <div class="ptr" id="cur" aria-hidden="true"><span>Vizito</span></div>

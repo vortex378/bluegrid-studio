@@ -413,14 +413,13 @@
     html.classList.add('ivlock'); if (lenis) lenis.stop();
     // keep the hero heading masked until the hand-over (reveal() lifts it)
     if (FX) splitWords($('main [data-hero] h1[data-words]'));
-    var v = $('video', iv), sk = $('.iv-skip', iv), lg = $('.iv-logo', iv), tc = $('meta[name=theme-color]');
+    var v = $('video', iv), lg = $('.iv-logo', iv), tc = $('meta[name=theme-color]');
     var t0 = performance.now(), done = false, raf = 0;
     return new Promise(function (res) {
       function cleanup() { html.classList.remove('intro'); html.classList.remove('ivlock'); d.removeEventListener('keydown', onKey); iv.remove(); if (lenis) lenis.start(); }
       function go() { if (tc) tc.content = '#f2f4f8'; res(); drawIn(); }
       function finish(flip) {
         if (done) return; done = true; cancelAnimationFrame(raf);
-        sk.style.animation = 'none'; G.set(sk, { opacity: 1 });
         var hl = $('.hd-logo .logo'), vr = v.getBoundingClientRect();
         if (flip && hl && vr.width) {
           // the film ends on the logo: lay the real logo exactly over it, then fly it to the header
@@ -429,7 +428,7 @@
           var hr = hl.getBoundingClientRect();
           G.timeline({ onComplete: cleanup })
             .to(lg, { opacity: 1, duration: 0.2, ease: 'none' })
-            .to([v, sk], { opacity: 0, duration: 0.45, ease: 'power1.out' }, 0.2)
+            .to(v, { opacity: 0, duration: 0.45, ease: 'power1.out' }, 0.2)
             .to(iv, { backgroundColor: 'rgba(242,244,248,0)', duration: 0.7, ease: 'power1.out' }, 0.2)
             .to(lg, { x: hr.left, y: hr.top, width: hr.width, duration: 1.1, ease: 'expo.inOut' }, 0.3)
             .call(go, null, 0.85);
@@ -441,13 +440,11 @@
       function tick() {
         var t = v.currentTime || 0, el = performance.now() - t0;
         iv.style.backgroundColor = ivColor(t);
-        iv.classList.toggle('lt', t > 3.3);
         if (t >= 4.62 || v.ended) return finish(true);
         // no autoplay, an error, a stall before the film starts, or a very slow network: go straight to the site
         if (window.__ivFail || v.error || (el > 2600 && t < 0.05) || el > 9500) return finish(t > 4.3);
         raf = requestAnimationFrame(tick);
       }
-      sk.addEventListener('click', function () { finish((v.currentTime || 0) > 4.3); });
       d.addEventListener('keydown', onKey);
       if (v.paused && !v.ended && !window.__ivFail) { try { var p = v.play(); if (p && p.catch) p.catch(function () { window.__ivFail = 1; }); } catch (e) { window.__ivFail = 1; } }
       tick();
