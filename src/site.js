@@ -121,8 +121,8 @@
   function splitWords(h) {
     if (!h || h.getAttribute('data-split')) return [];
     h.setAttribute('data-split', '1');
-    var t = h.textContent.trim(); h.setAttribute('aria-label', t);
-    h.innerHTML = t.split(/\s+/).map(function (w) { return '<span class="wd" aria-hidden="true"><span>' + esc(w) + '</span></span>'; }).join(' ');
+    var t = h.textContent.trim();
+    h.innerHTML = '<span class="sr">' + esc(t) + '</span>' + t.split(/\s+/).map(function (w) { return '<span class="wd" aria-hidden="true"><span>' + esc(w) + '</span></span>'; }).join(' ');
     var top = null, line = -1;
     $$('.wd', h).forEach(function (s) { var o = s.offsetTop; if (top === null || o > top + 6) { line++; top = o; } s.style.setProperty('--l', line); });
     return $$('.wd > span', h);
@@ -157,8 +157,8 @@
     var ws = $('.why-s', main);
     if (ws && !ws.getAttribute('data-split')) {
       ws.setAttribute('data-split', '1');
-      var t = ws.textContent.trim(); ws.setAttribute('aria-label', t);
-      ws.innerHTML = t.split(/\s+/).map(function (w) { return '<span class="fw" aria-hidden="true">' + esc(w) + '</span>'; }).join(' ');
+      var t = ws.textContent.trim();
+      ws.innerHTML = '<span class="sr">' + esc(t) + '</span>' + t.split(/\s+/).map(function (w) { return '<span class="fw" aria-hidden="true">' + esc(w) + '</span>'; }).join(' ');
       ws.classList.add('fill');
       G.fromTo($$('.fw', ws), { opacity: 0.13 }, { opacity: 1, ease: 'none', stagger: 0.1, scrollTrigger: { trigger: ws, start: 'top 85%', end: 'bottom 40%', scrub: true } });
     }

@@ -278,7 +278,7 @@ body.mo .hd-logo .logo{filter:brightness(0) invert(1)}
 .pl a::before{content:"";position:absolute;inset:0 calc(var(--g)*-.5);z-index:-1;border-radius:18px;background:var(--blue);transform:scaleY(.4);opacity:0;transition:transform .5s var(--e),opacity .35s}
 .pl a:hover{color:#fff}
 .pl a:hover::before{transform:none;opacity:1}
-.pl a:hover .pl-d,.pl a:hover .pl-k{color:rgba(255,255,255,.86)}
+.pl a:hover .pl-d,.pl a:hover .pl-k{color:#fff}
 }
 .nd-g{display:grid;gap:30px;margin-top:clamp(72px,9vw,150px)}
 .nd-l p{margin-top:14px;color:var(--mist);max-width:36ch}
@@ -497,7 +497,7 @@ html.ivlock,html.ivlock body{overflow:hidden}
 .pl a{min-height:clamp(250px,66vw,330px);align-content:space-between;padding:26px 22px 24px;border:0;border-radius:26px;background:var(--paper);box-shadow:0 0 0 1px var(--line),0 -16px 40px -26px rgba(0,15,57,.4);transform-origin:50% 0}
 .pl-t{font-size:clamp(34px,10vw,54px)}
 .pl li:nth-child(1) a{background:var(--blue);color:#fff}
-.pl li:nth-child(1) .pl-d,.pl li:nth-child(1) .pl-k{color:rgba(255,255,255,.86)}
+.pl li:nth-child(1) .pl-d,.pl li:nth-child(1) .pl-k{color:#fff}
 .pl li:nth-child(3) a{background:var(--ink);color:#fff}
 .pl li:nth-child(3) .pl-d{color:rgba(255,255,255,.78)}
 .pl li:nth-child(3) .pl-k{color:var(--amber)}

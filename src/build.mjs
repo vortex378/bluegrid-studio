@@ -194,7 +194,7 @@ const pcard = (c) => `<article class="pc${c.hot ? ' hot' : ''}">
 ${c.su ? `<p class="pc-su">${c.su}</p>` : ''}${c.v ? `<p class="pc-v">${c.v}</p>` : ''}
 <ul class="pc-l">${c.feat.map((f) => `<li>${f}</li>`).join('')}</ul>
 ${aoList(c.ao)}
-<a class="btn${c.hot ? '' : ' w'}" href="/book-consultation?paketa=${encodeURIComponent(txt(c.n))}#forma">Kërko këtë paketë</a>
+<a class="btn${c.hot ? '' : ' w'}" href="/book-consultation?paketa=${encodeURIComponent(txt(c.n))}#forma">Kërko këtë paketë<span class="sr"> ${txt(c.n)}</span></a>
 <p class="pc-m">${c.m}</p>
 </article>`;
 const packages = (withHead = true) => `<section class="pk" id="paketat"><div class="w">
