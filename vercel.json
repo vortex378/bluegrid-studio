@@ -146,6 +146,151 @@
       "source": "/contact",
       "destination": "/kontakt",
       "permanent": true
+    },
+    {
+      "source": "/en/digital-marketing",
+      "destination": "/en/marketing",
+      "permanent": true
+    },
+    {
+      "source": "/en/web-development",
+      "destination": "/en/marketing",
+      "permanent": true
+    },
+    {
+      "source": "/en/seo",
+      "destination": "/en/marketing",
+      "permanent": true
+    },
+    {
+      "source": "/en/service/digital-marketing",
+      "destination": "/en/marketing",
+      "permanent": true
+    },
+    {
+      "source": "/en/service/web-e-commerce",
+      "destination": "/en/marketing",
+      "permanent": true
+    },
+    {
+      "source": "/en/service/seo-growth",
+      "destination": "/en/marketing",
+      "permanent": true
+    },
+    {
+      "source": "/en/it-solutions",
+      "destination": "/en/teknologji",
+      "permanent": true
+    },
+    {
+      "source": "/en/cybersecurity",
+      "destination": "/en/teknologji",
+      "permanent": true
+    },
+    {
+      "source": "/en/ai-automation",
+      "destination": "/en/teknologji",
+      "permanent": true
+    },
+    {
+      "source": "/en/travel-tourism-marketing",
+      "destination": "/en/travel",
+      "permanent": true
+    },
+    {
+      "source": "/en/hotel-resort-marketing",
+      "destination": "/en/travel",
+      "permanent": true
+    },
+    {
+      "source": "/en/destination-marketing",
+      "destination": "/en/travel",
+      "permanent": true
+    },
+    {
+      "source": "/en/tour-operator-marketing",
+      "destination": "/en/travel",
+      "permanent": true
+    },
+    {
+      "source": "/en/plan-my-trip",
+      "destination": "/en/travel",
+      "permanent": true
+    },
+    {
+      "source": "/en/service/travel-media",
+      "destination": "/en/travel",
+      "permanent": true
+    },
+    {
+      "source": "/en/media/travel-media-network",
+      "destination": "/en/travel",
+      "permanent": true
+    },
+    {
+      "source": "/en/media/advertise",
+      "destination": "/en/travel",
+      "permanent": true
+    },
+    {
+      "source": "/en/media/request-media-kit",
+      "destination": "/en/travel",
+      "permanent": true
+    },
+    {
+      "source": "/en/industries/hospitality",
+      "destination": "/en/travel",
+      "permanent": true
+    },
+    {
+      "source": "/en/industries/travel-tourism",
+      "destination": "/en/travel",
+      "permanent": true
+    },
+    {
+      "source": "/en/industry/hospitality",
+      "destination": "/en/travel",
+      "permanent": true
+    },
+    {
+      "source": "/en/industry/travel-tourism",
+      "destination": "/en/travel",
+      "permanent": true
+    },
+    {
+      "source": "/en/industries/:slug",
+      "destination": "/en/punet",
+      "permanent": true
+    },
+    {
+      "source": "/en/industry/:slug",
+      "destination": "/en/punet",
+      "permanent": true
+    },
+    {
+      "source": "/en/industries",
+      "destination": "/en/punet",
+      "permanent": true
+    },
+    {
+      "source": "/en/services",
+      "destination": "/en",
+      "permanent": true
+    },
+    {
+      "source": "/en/pricing",
+      "destination": "/en/paketat",
+      "permanent": true
+    },
+    {
+      "source": "/en/about",
+      "destination": "/en/rreth",
+      "permanent": true
+    },
+    {
+      "source": "/en/contact",
+      "destination": "/en/kontakt",
+      "permanent": true
     }
   ],
   "headers": [

@@ -25,3 +25,11 @@ This branch is independent of `main` (the BlueGrid site) and shares no history w
 3. Keep the redirects, then submit `https://altus.al/sitemap.xml` in Google Search Console and Bing Webmaster Tools.
 
 The chat launcher loads the HighLevel widget already connected on altus.al (widget `6aa2e576aabe9abc84feda61`) only when a visitor opens it. It uses the same element id as the `altus-core` plugin, so the two never appear twice.
+
+## English version
+
+`src/i18n.mjs` builds `/en/...` from the Albanian pages using `src/i18n/en.json`
+(Albanian phrase -> English). Legal pages use `src/legal/*.en.html`. The build prints
+`i18n: N phrases without an English version` when new Albanian text has no entry;
+set `I18N_MISSING=/path/file.json` to list them. Old WordPress `/en/...` paths redirect
+to the matching English pages in `vercel.json`.

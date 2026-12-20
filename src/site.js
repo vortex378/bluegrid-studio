@@ -14,7 +14,12 @@
   var cleanups = [];
   function on(el, ev, fn, opt) { el.addEventListener(ev, fn, opt); return function () { el.removeEventListener(ev, fn, opt); }; }
   function norm(p) { p = (p || '/').replace(/\.html$/, '').replace(/\/index$/, '/'); if (p.length > 1) p = p.replace(/\/+$/, ''); return p || '/'; }
-  var NAMES = { '/': 'Kreu', '/marketing': 'Marketing', '/travel': 'Travel & Tourism', '/teknologji': 'Teknologji', '/punet': 'Punët', '/paketat': 'Paketat', '/media': 'Media', '/rreth': 'Rreth nesh', '/kontakt': 'Kontakt' };
+  var EN = html.lang === 'en';
+  function L(sq, en) { return EN ? en : sq; }
+  var LIVE = /(^|\.)altus\.al$/.test(location.hostname);
+  var NAMES_SQ = { '/': 'Kreu', '/marketing': 'Marketing', '/travel': 'Travel & Tourism', '/teknologji': 'Teknologji', '/punet': 'Punët', '/paketat': 'Paketat', '/media': 'Media', '/rreth': 'Rreth nesh', '/kontakt': 'Kontakt', '/book-consultation': 'Rezervo', '/scanner': 'Website scanner', '/legal/privacy-policy': 'Privatësia', '/legal/cookie-policy': 'Cookies' };
+  var NAMES_EN = { '/en': 'Home', '/en/marketing': 'Marketing', '/en/travel': 'Travel & Tourism', '/en/teknologji': 'Technology', '/en/punet': 'Our work', '/en/paketat': 'Packages', '/en/media': 'Media', '/en/rreth': 'About', '/en/kontakt': 'Contact', '/en/book-consultation': 'Book', '/en/scanner': 'Website scanner', '/en/legal/privacy-policy': 'Privacy', '/en/legal/cookie-policy': 'Cookies' };
+  var NAMES = EN ? NAMES_EN : NAMES_SQ;
 
   /* smooth scroll on desktop only; touch keeps native scrolling */
   var lenis = null;
@@ -64,7 +69,7 @@
     clearTimeout(mnTimer);
     if (open) {
       mn.hidden = false; void mn.offsetWidth; mn.classList.add('open'); body.classList.add('mo');
-      mb.setAttribute('aria-expanded', 'true'); mt.textContent = 'Mbyll';
+      mb.setAttribute('aria-expanded', 'true'); mt.textContent = L('Mbyll', 'Close');
       html.style.overflow = 'hidden'; if (lenis) lenis.stop();
       if (kb) { var first = $('.mn-l a', mn); if (first) setTimeout(function () { first.focus({ preventScroll: true }); }, 350); }
     } else {
@@ -94,6 +99,8 @@
     $$('.hd-nav > a').forEach(function (a) { if (a.getAttribute('data-nav') === nk) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     if (dd) dd.classList.toggle('cur', nk === 'sherbimet');
     $$('.mn-l a, .dd-p a').forEach(function (a) { if (norm(a.getAttribute('href')) === path) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    var alt = EN ? (path.replace(/^\/en(?=\/|$)/, '') || '/') : (path === '/' ? '/en' : '/en' + path);
+    $$('.hd-en, .mn-en').forEach(function (a) { a.setAttribute('href', alt); });
   }
 
   /* cursor (mouse only) */
@@ -300,11 +307,132 @@
     tick(); clockT = setInterval(tick, 15000);
   }
 
+  /* booking: the HighLevel calendar already used on altus.al, loaded when the visitor opens it */
+  var calScript = false;
+  function initCalendar(main) {
+    $$('[data-cal]', main).forEach(function (box) {
+      var btn = $('[data-cal-open]', box); if (!btn) return;
+      cleanups.push(on(btn, 'click', function () {
+        var f = d.createElement('iframe');
+        f.src = box.getAttribute('data-cal'); f.title = L('Kalendari i rezervimeve', 'Booking calendar');
+        f.id = 'cal_' + Date.now(); f.setAttribute('scrolling', 'no'); f.style.width = '100%';
+        box.innerHTML = ''; box.appendChild(f); box.classList.add('on');
+        if (!calScript) { calScript = true; var sc = d.createElement('script'); sc.src = 'https://link.msgsndr.com/js/form_embed.js'; sc.async = true; body.appendChild(sc); }
+      }));
+    });
+  }
+
+  function msg(box, html) { box.innerHTML = html; box.hidden = false; }
+  var PREVIEW = L('Ky është versioni prove i faqes, ndaj formulari nuk dërgohet ende. Për t’u lidhur tani, <a href="#kalendari">rezervoni në kalendar</a> ose shkruani në <a href="mailto:info@altus.al">info@altus.al</a>.',
+    'This is the preview of the new website, so the form does not send yet. To get in touch now, <a href="#kalendari">book in the calendar</a> or write to <a href="mailto:info@altus.al">info@altus.al</a>.');
+
+  /* lead form: same fields and endpoint as the WordPress form on altus.al */
+  function initLeadForm(main) {
+    var f = $('[data-lead-form]', main); if (!f) return;
+    var q = new URLSearchParams(location.search), pk = q.get('paketa') || q.get('package');
+    if (pk) {
+      var m = f.elements.message, sv = f.elements.service_interest;
+      if (m && !m.value) m.value = L('Jam i interesuar për paketën ', 'I am interested in the package ') + pk + '.';
+      if (sv && !sv.value) sv.value = 'Digital Marketing';
+    }
+    if (f.elements.language) f.elements.language.value = EN ? 'en' : 'sq';
+    if (f.elements.landing_page) f.elements.landing_page.value = location.href;
+    if (f.elements.referrer) f.elements.referrer.value = d.referrer;
+    var box = $('.lf-msg', f);
+    cleanups.push(on(f, 'submit', function (e) {
+      if (!f.checkValidity()) { e.preventDefault(); f.reportValidity(); return; }
+      if (!LIVE) { e.preventDefault(); msg(box, PREVIEW); return; }
+      var b = $('button[type=submit]', f); if (b) { b.disabled = true; b.textContent = L('Duke dërguar…', 'Sending…'); }
+    }));
+  }
+
+  /* website scanner: same flow and endpoint as the scanner plugin on altus.al */
+  var SCT = EN ? { fetching: 'Accessing the website…', analyzing: 'Analyzing 20+ indicators…', scoring: 'Calculating the result…', error: 'The scan failed. Check the URL and try again.', score: 'Your score', avg: 'Industry average', vs: 'vs industry', issues: 'Main issues', recs: 'Recommended solutions for you', health: 'Health', more: 'Learn more', expired: 'The scan expired. Please refresh the page and scan again.', fill: 'Please fill in your name and email.', privacy: 'You must accept the privacy policy.', preview: 'The scanner runs on the altus.al system, so it cannot start here in the preview. <a href="https://altus.al/en/scanner/" target="_blank" rel="noopener">Try it on altus.al</a>.' }
+    : { fetching: 'Po aksesojmë website-in…', analyzing: 'Po analizojmë 20+ tregues…', scoring: 'Po kalkulojmë rezultatin…', error: 'Skanimi dështoi. Kontrolloni URL-në dhe provoni përsëri.', score: 'Rezultati juaj', avg: 'Mesatarja e industrisë', vs: 'vs industria', issues: 'Problemet kryesore', recs: 'Zgjidhjet e rekomanduara për ju', health: 'Shëndeti', more: 'Mëso më shumë', expired: 'Skanimi skadoi. Ju lutemi rifreskoni faqen dhe skanoni përsëri.', fill: 'Ju lutemi plotësoni emrin dhe email-in.', privacy: 'Duhet të pranoni politikën e privatësisë.', preview: 'Skaneri punon me sistemin e altus.al, ndaj në këtë version prove nuk mund të nisë. <a href="https://altus.al/scanner/" target="_blank" rel="noopener">Provojeni te altus.al</a>.' };
+  function mk(tag, cls, text) { var e = d.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function initScanner(main) {
+    var app = $('[data-scanner]', main); if (!app) return;
+    var AJAX = '/wp-admin/admin-ajax.php', scanId = '', timer = 0;
+    var steps = {}; $$('[data-step]', app).forEach(function (s) { steps[s.getAttribute('data-step')] = s; });
+    var form = $('[data-scan-form]', app), url = $('[data-scan-url]', app), fill = $('[data-scan-fill]', app), status = $('[data-scan-status]', app);
+    var lead = $('[data-scan-lead]', app), preview = $('[data-scan-preview]', app);
+    function show(n) { Object.keys(steps).forEach(function (k) { steps[k].hidden = k !== n; }); }
+    function prog(pct, text, step) {
+      fill.style.width = Math.min(100, Math.max(0, pct)) + '%'; status.textContent = text;
+      $$('[data-ps]', app).forEach(function (li, i) { li.classList.toggle('done', i + 1 < step); li.classList.toggle('on', i + 1 === step); });
+    }
+    function fail(t) { show('error'); $('[data-scan-error]', app).textContent = t || SCT.error; }
+    async function post(fd) { var r = await fetch(AJAX, { method: 'POST', body: fd, credentials: 'same-origin' }); return r.json(); }
+    cleanups.push(on($('[data-scan-retry]', app), 'click', function () { show('input'); url.focus(); }));
+    cleanups.push(on(form, 'submit', async function (e) {
+      e.preventDefault();
+      var u = url.value.trim().replace(/^https?:\/\//i, ''); if (!u) { url.focus(); return; }
+      if (!LIVE) { msg(preview, SCT.preview); return; }
+      show('scanning'); prog(10, SCT.fetching, 1);
+      timer = setInterval(function () { var w = parseFloat(fill.style.width) || 10; if (w < 85) { var n = w + (90 - w) * 0.08; prog(n, SCT.analyzing, Math.round(n / 33) + 1); } }, 400);
+      try {
+        var fd = new FormData(); fd.append('action', 'altus_scan_url'); fd.append('url', u); fd.append('lang', EN ? 'en' : 'sq');
+        var j = await post(fd); clearInterval(timer);
+        if (j.success && j.data && j.data.scan_id) { prog(100, SCT.scoring, 3); await new Promise(function (r) { setTimeout(r, 400); }); scanId = j.data.scan_id; $('[data-scan-teaser]', app).textContent = j.data.message || ''; show('lead'); }
+        else fail(j.data && j.data.message);
+      } catch (err) { clearInterval(timer); fail(); }
+    }));
+    cleanups.push(function () { clearInterval(timer); });
+    cleanups.push(on(lead, 'submit', async function (e) {
+      e.preventDefault();
+      var box = $('.lf-msg', lead);
+      if (!lead.elements.name.value.trim() || !lead.elements.email.value.trim()) { msg(box, SCT.fill); return; }
+      if (!lead.elements.privacy_consent.checked) { msg(box, SCT.privacy); return; }
+      var b = $('button[type=submit]', lead); b.disabled = true;
+      var fd = new FormData(lead); fd.set('action', 'altus_gated_lead'); fd.set('lang', EN ? 'en' : 'sq'); if (scanId) fd.append('scan_id', scanId);
+      try {
+        var j = await post(fd);
+        if (j.success && j.data && j.data.results) { render(j.data.results); show('results'); }
+        else if (j.success) fail(SCT.expired); else { b.disabled = false; msg(box, (j.data && j.data.message) || SCT.error); }
+      } catch (err) { b.disabled = false; msg(box, SCT.error); }
+    }));
+    function render(r) {
+      var out = $('[data-scan-results]', app); out.innerHTML = '';
+      var top = mk('div', 'sc-score'), g = mk('div', 'sc-g'), c = 2 * Math.PI * 52;
+      g.innerHTML = '<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle class="v" cx="60" cy="60" r="52" stroke-dasharray="' + c + '" stroke-dashoffset="' + (c - (Number(r.score) || 0) / 100 * c) + '"/></svg>';
+      g.appendChild(mk('b', '', String(r.score)));
+      var bm = r.benchmark || {}, vs = Number(bm.vs_average) || 0, info = mk('div', 'sc-bm');
+      var grade = mk('p', 'sc-grade', r.grade || ''); if (r.grade_color) grade.style.color = r.grade_color;
+      info.appendChild(grade); info.appendChild(mk('p', '', r.score + '/100, ' + SCT.score)); info.appendChild(mk('p', '', SCT.avg + ': ' + (bm.industry_avg || '-') + '/100')); info.appendChild(mk('p', vs >= 0 ? 'up' : 'down', (vs >= 0 ? '+' : '') + vs + ' ' + SCT.vs));
+      top.appendChild(g); top.appendChild(info); out.appendChild(top);
+      var cats = r.categories || {}, cl = mk('ul', 'sc-cats');
+      Object.keys(cats).forEach(function (k) {
+        var cat = cats[k], checks = cat.checks ? Object.keys(cat.checks).map(function (x) { return cat.checks[x]; }) : [], total = checks.length || 1;
+        var pass = checks.filter(function (x) { return x.status === 'pass'; }).length, pct = Math.round(pass / total * 100);
+        var li = mk('li', pct < 50 ? 'bad' : pct < 80 ? 'ok' : 'good'); li.appendChild(mk('span', '', cat.label));
+        var bar = mk('i'); bar.appendChild(mk('em')); bar.firstChild.style.width = pct + '%'; li.appendChild(bar); li.appendChild(mk('small', '', pass + '/' + total)); cl.appendChild(li);
+      });
+      out.appendChild(cl);
+      if (r.top_issues && r.top_issues.length) {
+        out.appendChild(mk('h3', 'sc-h3', SCT.issues)); var il = mk('ul', 'sc-iss');
+        r.top_issues.forEach(function (x) { var li = mk('li', x.status === 'fail' ? 'bad' : 'ok'); li.appendChild(mk('b', '', x.label)); if (x.detail) li.appendChild(mk('span', '', x.detail)); il.appendChild(li); });
+        out.appendChild(il);
+      }
+      if (r.recommendations && r.recommendations.length) {
+        out.appendChild(mk('h3', 'sc-h3', SCT.recs)); var rl = mk('div', 'sc-recs');
+        r.recommendations.forEach(function (x) {
+          var card = mk('article', 'sc-rec' + (x.category_key === 'growth' ? ' hot' : ''));
+          card.appendChild(mk('h4', '', x.title)); card.appendChild(mk('p', '', x.description));
+          var ft = mk('p', 'sc-rf'); ft.appendChild(mk('span', '', SCT.health + ': ' + (x.health_pct != null ? x.health_pct : '?') + '%'));
+          var a = mk('a', 'lnk', x.cta_text || SCT.more); if (/^(https?:\/\/(www\.)?altus\.al\/|\/)/.test(x.service_page || '')) a.href = x.service_page; ft.appendChild(a); card.appendChild(ft); rl.appendChild(card);
+        });
+        out.appendChild(rl);
+      }
+    }
+    var q = new URLSearchParams(location.search).get('url');
+    if (q) { url.value = q.replace(/^https?:\/\//i, ''); if (LIVE) form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit', { cancelable: true })); }
+  }
+
   function initPage(main) {
     heroEl = $('[data-hero]', main); ctaEl = $('.cta', main);
     frameGL();
     markNav(main);
-    initPackages(main); initWork(main); initEvents(main); initGrowth(main); initClock(); initFx(main);
+    initPackages(main); initWork(main); initEvents(main); initGrowth(main); initClock(); initCalendar(main); initLeadForm(main); initScanner(main); initFx(main);
     if (ST) ST.refresh();
     onScroll();
   }
@@ -327,25 +455,26 @@
     var u = new URL(a.href, location.href);
     if (u.origin !== location.origin) return null;
     var p = norm(u.pathname);
-    return PAGES.indexOf(p) < 0 ? null : { path: p, hash: u.hash };
+    return PAGES.indexOf(p) < 0 ? null : { path: p, hash: u.hash, search: u.search };
   }
   d.addEventListener('click', function (e) {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     var a = e.target.closest ? e.target.closest('a') : null, t = internal(a); if (!t) return;
     e.preventDefault();
-    if (t.path === norm(location.pathname)) {
+    if (t.path === norm(location.pathname) && t.search === location.search) {
       var wasOpen = mn && mn.classList.contains('open'); if (wasOpen) menu(false);
       var el = t.hash && d.getElementById(t.hash.slice(1));
       setTimeout(function () { if (el) { history.replaceState(null, '', t.hash); goTo(el); } else goTo(0); }, wasOpen ? 350 : 0);
       return;
     }
-    go(t.path, t.hash, true);
+    go(t.path, t.hash, true, t.search);
   });
   d.addEventListener('pointerover', function (e) { var t = internal(e.target.closest ? e.target.closest('a') : null); if (t && t.path !== norm(location.pathname)) load(t.path).catch(function () {}); }, { passive: true });
   d.addEventListener('touchstart', function (e) { var t = internal(e.target.closest ? e.target.closest('a') : null); if (t && t.path !== norm(location.pathname)) load(t.path).catch(function () {}); }, { passive: true });
-  window.addEventListener('popstate', function () { go(norm(location.pathname), location.hash, false); });
+  window.addEventListener('popstate', function () { go(norm(location.pathname), location.hash, false, location.search); });
 
-  function go(path, hash, push) {
+  function go(path, hash, push, search) {
+    search = search || '';
     if (busy) return; busy = true;
     var old = $('main'), menuOpen = mn && mn.classList.contains('open'), curtain = FX && trEl && trT, cover;
     if (curtain) {
@@ -366,7 +495,7 @@
       var doc = new DOMParser().parseFromString(res[0], 'text/html'), nm = doc.querySelector('main');
       if (!nm) throw new Error('no main');
       destroyPage();
-      if (push) history.pushState(null, '', path + (hash || ''));
+      if (push) history.pushState(null, '', path + search + (hash || ''));
       d.title = doc.title;
       var md = doc.querySelector('meta[name="description"]'), cd = $('meta[name="description"]');
       if (md && cd) cd.setAttribute('content', md.getAttribute('content'));
@@ -390,7 +519,7 @@
       }
       if (hash) { var el = d.getElementById(hash.slice(1)); if (el) setTimeout(function () { goTo(el); }, 900); }
       busy = false;
-    }).catch(function () { location.href = path + (hash || ''); });
+    }).catch(function () { location.href = path + search + (hash || ''); });
   }
 
   /* intro: the 3D logo film on the first visit of a session, then the logo flies into the header */
@@ -456,17 +585,17 @@
     var cfg = window.AltusGHLChat || {};
     if (!/^[a-zA-Z0-9_-]{6,100}$/.test(cfg.widgetId || '') || d.getElementById('altus-ghl-launcher')) return;
     function el(tag, cls, text) { var e = d.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
-    var root = el('aside', 'cb'); root.id = 'altus-ghl-launcher'; root.setAttribute('aria-label', 'Asistenti Altus');
+    var root = el('aside', 'cb'); root.id = 'altus-ghl-launcher'; root.setAttribute('aria-label', L('Asistenti Altus', 'Altus assistant'));
     var panel = el('div', 'cb-p'); panel.id = 'altus-ghl-panel'; panel.hidden = true;
-    panel.appendChild(el('p', 'cb-t', 'Bisedo me Altus'));
-    panel.appendChild(el('p', 'cb-s', 'Chat-i ngarkohet vetëm kur e hapni.'));
+    panel.appendChild(el('p', 'cb-t', L('Bisedo me Altus', 'Chat with Altus')));
+    panel.appendChild(el('p', 'cb-s', L('Chat-i ngarkohet vetëm kur e hapni.', 'The chat loads only when you open it.')));
     var status = el('p', 'cb-st'); status.setAttribute('role', 'status'); panel.appendChild(status);
-    var row = el('div', 'cb-a'), start = el('button', 'btn sm cb-go', 'Hap chat'), cancel = el('button', 'cb-x', 'Mbyll');
+    var row = el('div', 'cb-a'), start = el('button', 'btn sm cb-go', L('Hap chat', 'Open chat')), cancel = el('button', 'cb-x', L('Mbyll', 'Close'));
     start.type = 'button'; cancel.type = 'button'; row.appendChild(start); row.appendChild(cancel); panel.appendChild(row);
-    if (cfg.privacyUrl && /^https?:\/\//.test(cfg.privacyUrl)) { var pr = el('a', 'cb-pr', 'Politika e privatësisë'); pr.href = cfg.privacyUrl; pr.target = '_blank'; pr.rel = 'noopener noreferrer'; panel.appendChild(pr); }
+    if (cfg.privacyUrl && /^(https?:\/\/|\/)/.test(cfg.privacyUrl)) { var pr = el('a', 'cb-pr', L('Politika e privatësisë', 'Privacy policy')); pr.href = cfg.privacyUrl; pr.target = '_blank'; pr.rel = 'noopener noreferrer'; panel.appendChild(pr); }
     var launch = el('button', 'cb-l'); launch.type = 'button';
-    launch.innerHTML = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M20 11.5a8 8 0 0 1-8 8H5l-3 2v-10a9 9 0 0 1 18 0Z M7.5 10h9 M7.5 14h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Bisedo me Altus</span>';
-    launch.setAttribute('aria-controls', panel.id); launch.setAttribute('aria-expanded', 'false'); launch.setAttribute('aria-label', 'Bisedo me Altus');
+    launch.innerHTML = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M20 11.5a8 8 0 0 1-8 8H5l-3 2v-10a9 9 0 0 1 18 0Z M7.5 10h9 M7.5 14h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>' + L('Bisedo me Altus', 'Chat with Altus') + '</span>';
+    launch.setAttribute('aria-controls', panel.id); launch.setAttribute('aria-expanded', 'false'); launch.setAttribute('aria-label', L('Bisedo me Altus', 'Chat with Altus'));
     root.appendChild(panel); root.appendChild(launch); body.appendChild(root);
     var loading = false, ready = false;
     function close() { panel.hidden = true; launch.setAttribute('aria-expanded', 'false'); }
@@ -474,8 +603,8 @@
     cancel.addEventListener('click', function () { close(); launch.focus(); });
     root.addEventListener('keydown', function (e) { if (e.key === 'Escape') { close(); launch.focus(); } });
     function fail(msg) {
-      loading = false; start.disabled = false; status.textContent = msg || 'Chat-i nuk u ngarkua. Provoni përsëri ose përdorni faqen Kontakt.';
-      if (!panel.querySelector('.cb-ct')) { var a = el('a', 'cb-ct', 'Hap Kontakt'); a.href = cfg.contactUrl || '/kontakt'; panel.appendChild(a); }
+      loading = false; start.disabled = false; status.textContent = msg || L('Chat-i nuk u ngarkua. Provoni përsëri ose përdorni faqen Kontakt.', 'The chat did not load. Try again or use the Contact page.');
+      if (!panel.querySelector('.cb-ct')) { var a = el('a', 'cb-ct', L('Hap Kontakt', 'Open Contact')); a.href = cfg.contactUrl || '/kontakt'; panel.appendChild(a); }
     }
     function openWhenReady() {
       var n = 0, timer = setInterval(function () {
@@ -485,16 +614,16 @@
           try { api.openWidget(); ready = true; loading = false; close(); root.hidden = true; } catch (e) { fail(); }
         } else if (++n >= 60) {
           clearInterval(timer); loading = false; start.disabled = false;
-          status.textContent = 'Kodi i chat-it u ngarkua. Përdorni ikonën e HighLevel që shfaqet në faqe; nëse mungon, përdorni Kontakt.';
+          status.textContent = L('Kodi i chat-it u ngarkua. Përdorni ikonën e HighLevel që shfaqet në faqe; nëse mungon, përdorni Kontakt.', 'The chat code has loaded. Use the HighLevel icon on the page; if it is missing, use Contact.');
         }
       }, 200);
     }
     start.addEventListener('click', function () {
       if (loading || ready) return;
-      loading = true; start.disabled = true; status.textContent = 'Duke hapur chat-in...';
+      loading = true; start.disabled = true; status.textContent = L('Duke hapur chat-in...', 'Opening the chat...');
       var src = 'https://widgets.leadconnectorhq.com/loader.js', existing = d.querySelector('script[src="' + src + '"]');
       if (existing) {
-        if (existing.dataset.widgetId && existing.dataset.widgetId !== cfg.widgetId) { fail('U gjet një widget tjetër HighLevel. Administratori duhet të heqë instalimin e dyfishtë.'); return; }
+        if (existing.dataset.widgetId && existing.dataset.widgetId !== cfg.widgetId) { fail(L('U gjet një widget tjetër HighLevel. Administratori duhet të heqë instalimin e dyfishtë.', 'Another HighLevel widget was found. The administrator needs to remove the duplicate installation.')); return; }
         openWhenReady(); return;
       }
       var mount = d.createElement('div'); mount.setAttribute('data-chat-widget', ''); mount.setAttribute('data-widget-id', cfg.widgetId);

@@ -1,10 +1,12 @@
 // ALTUS concept v4 — static page generator. Usage: node build.mjs <outDir>
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const OUT = process.argv[2] || 'out';
 mkdirSync(OUT, { recursive: true });
-const BOOK = 'https://altus.al/book-consultation/';
+const BOOK = '/book-consultation';
+const CAL = 'https://api.leadconnectorhq.com/widget/booking/MvrT1pyTzhBhJmzVFoCS';
+const legalHtml = (name, lang) => readFileSync(new URL(`./legal/${name}.${lang}.html`, import.meta.url), 'utf8');
 const VER = process.env.VER || Date.now().toString(36);
 const dots = (s) => s.replace(/ · /g, ', ');
 // where the site will live (canonical URLs, schema, sitemap) and where this build is served (share images)
@@ -14,6 +16,9 @@ const INDEX = process.env.INDEX === '1';
 const txt = (s) => String(s).replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
 const attr = (s) => txt(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 const pathOf = (file) => (file === 'index.html' ? '/' : '/' + file.replace(/\.html$/, ''));
+const enOf = (p) => (p === '/' ? '/en' : '/en' + p);
+const BUILT = [];
+const ensureDir = (file) => { const i = file.lastIndexOf('/'); if (i > 0) mkdirSync(join(OUT, file.slice(0, i)), { recursive: true }); };
 
 /* ---------------- data (all content from altus.al) ---------------- */
 const LOGOS = [
@@ -151,7 +156,7 @@ const svBlock = (id, k, extra = '') => {
 
 const scanner = `<section class="sec scn-s"><div class="w"><div class="scn">
 <div class="scn-t"><h2 class="d3">Skano website-in tënd falas.</h2><p>Zbulo në 30 sekonda çfarë mund të përmirësosh për SEO, siguri, shpejtësi dhe më shumë.</p></div>
-<form class="scn-f" action="https://altus.al/scanner/"><label class="sr" for="scnU">Adresa e website-it</label><input id="scnU" type="text" name="url" placeholder="emri-yt.al" autocomplete="off" inputmode="url"><button class="btn" type="submit">Skano tani</button></form>
+<form class="scn-f" action="/scanner"><label class="sr" for="scnU">Adresa e website-it</label><input id="scnU" type="text" name="url" placeholder="emri-yt.al" autocomplete="off" inputmode="url"><button class="btn" type="submit">Skano tani</button></form>
 </div></div></section>`;
 
 const cta = (h = 'Çfarë keni në mendje për biznesin tuaj?', p = 'Na tregoni për projektin ose vështirësinë që dëshironi të zgjidhni. Bashkë gjejmë hapin e parë.', bt = 'Rezervo konsultën falas') => `<section class="cta"><div class="w cta-in">
@@ -188,7 +193,7 @@ const pcard = (c) => `<article class="pc${c.hot ? ' hot' : ''}">
 ${c.su ? `<p class="pc-su">${c.su}</p>` : ''}${c.v ? `<p class="pc-v">${c.v}</p>` : ''}
 <ul class="pc-l">${c.feat.map((f) => `<li>${f}</li>`).join('')}</ul>
 ${aoList(c.ao)}
-<a class="btn${c.hot ? '' : ' w'}" href="https://altus.al/pricing/">Kërko këtë paketë</a>
+<a class="btn${c.hot ? '' : ' w'}" href="/book-consultation?paketa=${encodeURIComponent(txt(c.n))}#forma">Kërko këtë paketë</a>
 <p class="pc-m">${c.m}</p>
 </article>`;
 const packages = (withHead = true) => `<section class="pk" id="paketat"><div class="w">
@@ -215,23 +220,76 @@ const header = `<header class="hd" id="hd"><div class="w hd-in">
 <div class="dd" data-nav="sherbimet"><button type="button" aria-expanded="false">Shërbimet</button><div class="dd-p">${NAV.slice(0, 3).map(([h, t, d]) => `<a href="${h}"><b>${t}</b><span>${d}</span></a>`).join('')}</div></div>
 ${NAV.slice(3).map(([h, t, , k]) => `<a href="${h}" data-nav="${k}">${t}</a>`).join('')}
 </nav>
-<div class="hd-r"><a class="hd-en" href="https://altus.al/en/" lang="en">EN</a>${btn(BOOK, 'Konsultë falas', 'sm')}<button class="hd-mb" id="mb" type="button" aria-expanded="false" aria-controls="mn"><span class="hd-mt">Menu</span><i aria-hidden="true"></i></button></div>
+<div class="hd-r"><a class="hd-en" href="{{ALT_HREF}}" lang="en" hreflang="en">EN</a>${btn(BOOK, 'Konsultë falas', 'sm')}<button class="hd-mb" id="mb" type="button" aria-expanded="false" aria-controls="mn"><span class="hd-mt">Menu</span><i aria-hidden="true"></i></button></div>
 </div></header>
 <div class="mn" id="mn" role="dialog" aria-modal="true" aria-label="Menu" hidden><div class="w mn-in">
 <nav class="mn-l" aria-label="Menu">${[['/', 'Kreu', 'Faqja kryesore', 'home'], ...NAV].map(([h, t, d, k], i) => `<a href="${h}" data-nav="${k}" style="--i:${i}"><b>${t}</b><span>${d}</span></a>`).join('')}</nav>
-<div class="mn-f">${btn(BOOK, 'Rezervo konsultën falas', 'w')}<p><a href="mailto:info@altus.al">info@altus.al</a><a href="tel:+355692067636">+355 69 206 7636</a><a href="https://www.instagram.com/altus.albania/" target="_blank" rel="noopener">Instagram</a></p><p class="mn-ad">Garden Building, Rruga e Kavajës, Tiranë</p></div>
+<div class="mn-f">${btn(BOOK, 'Rezervo konsultën falas', 'w')}<p><a href="mailto:info@altus.al">info@altus.al</a><a href="tel:+355692067636">+355 69 206 7636</a><a href="https://www.instagram.com/altus.albania/" target="_blank" rel="noopener">Instagram</a><a class="mn-en" href="{{ALT_HREF}}" lang="en" hreflang="en">English</a></p><p class="mn-ad">Garden Building, Rruga e Kavajës, Tiranë</p></div>
 </div></div>`;
 
 const footer = `<footer class="ft"><div class="w">
 <div class="ft-t"><a class="ft-logo" href="/" aria-label="ALTUS, faqja kryesore">${LOGO}</a><p>Marketing. Teknologji. Rritje. Digital marketing, travel &amp; tourism dhe zgjidhje teknologjike të ndërtuara rreth rritjes së biznesit.</p></div>
 <div class="ft-g">
 <div><h3>Marketingu dixhital</h3><ul><li><a href="/marketing#digital">Marketingu dixhital</a></li><li><a href="/marketing#web">Web &amp; e-commerce</a></li><li><a href="/marketing#seo">SEO &amp; rritje organike</a></li><li><a href="/paketat">Paketat &amp; çmimet</a></li></ul></div>
-<div><h3>Teknologji</h3><ul><li><a href="/teknologji#it">Zgjidhje IT</a></li><li><a href="/teknologji#cyber">Siguria kibernetike</a></li><li><a href="/teknologji#ai">AI &amp; automatizimi</a></li><li><a href="https://altus.al/scanner/">Website scanner falas</a></li></ul></div>
-<div><h3>Udhëtime &amp; turizëm</h3><ul><li><a href="/travel">Marketing për turizëm</a></li><li><a href="https://altus.al/hotel-resort-marketing/">Hotele &amp; resorte</a></li><li><a href="/travel#media">Rrjeti i medias së udhëtimit</a></li><li><a href="/media">Fotografi &amp; video për evente</a></li></ul></div>
+<div><h3>Teknologji</h3><ul><li><a href="/teknologji#it">Zgjidhje IT</a></li><li><a href="/teknologji#cyber">Siguria kibernetike</a></li><li><a href="/teknologji#ai">AI &amp; automatizimi</a></li><li><a href="/scanner">Website scanner falas</a></li></ul></div>
+<div><h3>Udhëtime &amp; turizëm</h3><ul><li><a href="/travel">Marketing për turizëm</a></li><li><a href="/travel">Hotele &amp; resorte</a></li><li><a href="/travel#media">Rrjeti i medias së udhëtimit</a></li><li><a href="/media">Fotografi &amp; video për evente</a></li></ul></div>
 <div><h3>Kompania</h3><ul><li><a href="/punet">Punët tona</a></li><li><a href="/rreth#industrite">Industritë</a></li><li><a href="/rreth">Rreth Altus</a></li><li><a href="/kontakt">Kontakt</a></li><li><a href="https://www.instagram.com/altus.albania/" target="_blank" rel="noopener">Instagram</a></li></ul></div>
 </div>
-<div class="ft-b"><span>© 2026 ALTUS. Koncept i ri i faqes.</span><nav aria-label="Ligjore"><a href="https://altus.al/legal/privacy-policy/">Privatësia</a><a href="https://altus.al/legal/cookie-policy/">Cookies</a><a href="https://altus.al/legal/terms/">Kushtet</a></nav></div>
+<div class="ft-b"><span>© 2026 ALTUS. Koncept i ri i faqes.</span><nav aria-label="Ligjore"><a href="/legal/privacy-policy">Privatësia</a><a href="/legal/cookie-policy">Cookies</a></nav></div>
 </div></footer>`;
+
+const CHANNELS = `<ul class="chn">
+<li><a href="mailto:info@altus.al"><span class="md-k">Email</span><b>info@altus.al</b><span>Shkruani kur t’ju përshtatë. I njëjti ekip i përgjigjet, zakonisht brenda pak orësh pune.</span></a></li>
+<li><a href="tel:+355692067636"><span class="md-k">Telefon</span><b>+355 69 206 7636</b><span>Biseda e parë është e shkurtër dhe pa pagesë: 15 minuta për situatën dhe objektivin.</span></a></li>
+<li><a href="https://www.google.com/maps/search/?api=1&amp;query=Garden+Building+Rruga+e+Kavaj%C3%ABs+Tiran%C3%AB" target="_blank" rel="noopener"><span class="md-k">Në Tiranë</span><b>Garden Building</b><span>Na gjeni në Garden Building, Rruga e Kavajës. Rezervoni një takim para se të vini.</span></a></li>
+</ul>`;
+const ATTR_FIELDS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'gclid', 'gbraid', 'wbraid', 'fbclid', 'first_utm_source', 'first_utm_medium', 'first_utm_campaign', 'first_utm_content', 'first_utm_term', 'first_gclid', 'first_gbraid', 'first_wbraid', 'first_fbclid', 'first_landing_page', 'first_referrer', 'landing_page', 'referrer', 'analytics_consent', 'ads_tracking_consent', 'ad_user_data_consent', 'language']
+  .map((n) => `<input type="hidden" name="${n}" value="" data-altus-field="${n}">`).join('');
+const SVC_OPTS = ['Digital Marketing', 'Web &amp; E-commerce', 'SEO &amp; rritje organike', 'Zgjidhje IT', 'Cybersecurity', 'AI &amp; Automation', 'Travel &amp; Tourism', 'Media', 'Tjetër'];
+const BUDGET = [['under-500', 'Nën 50.000 ALL'], ['500-1000', '50.000–100.000 ALL'], ['1000-2500', '100.000–250.000 ALL'], ['2500-5000', '250.000–500.000 ALL'], ['5000-plus', '500.000+ ALL'], ['not-defined', 'Ende i papërcaktuar']];
+const field = (label, inner, full = '') => `<label class="fl${full ? ' full' : ''}"><span>${label}</span>${inner}</label>`;
+const leadForm = `<form class="lf" method="post" action="/wp-admin/admin-post.php" data-lead-form novalidate>
+<input type="hidden" name="action" value="altus_submit_lead"><input type="hidden" name="form_type" value="general"><input type="hidden" name="altus_form_nonce" value=""><input type="hidden" name="_wp_http_referer" value="/book-consultation/">
+<div class="hp" aria-hidden="true"><label>Kontroll website <input type="text" name="company_website_confirm" tabindex="-1" autocomplete="off"></label></div>
+<div class="lf-g">
+${field('Emri *', '<input type="text" name="name" required autocomplete="name">')}
+${field('Kompania / Organizata', '<input type="text" name="company" autocomplete="organization">')}
+${field('Email *', '<input type="email" name="email" required autocomplete="email">')}
+${field('Telefon', '<input type="tel" name="phone" autocomplete="tel" placeholder="+355…">')}
+${field('Me çfarë mund t’ju ndihmojmë? *', `<select name="service_interest" required><option value="">Zgjidh shërbimin</option>${SVC_OPTS.map((o) => `<option value="${o}">${o}</option>`).join('')}</select>`)}
+${field('Buxheti i parashikuar', `<select name="budget_range"><option value="">Zgjidh buxhetin</option>${BUDGET.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>`)}
+${field('Na tregoni çfarë dëshironi të arrini *', '<textarea name="message" rows="5" required></textarea>', 1)}
+</div>
+${ATTR_FIELDS}
+<label class="ck"><input type="checkbox" name="privacy_consent" value="1" required><span>Kam lexuar <a href="/legal/privacy-policy" target="_blank" rel="noopener">Politikën e Privatësisë</a> dhe kuptoj si përdoren të dhënat për trajtimin e kërkesës sime. *</span></label>
+<label class="ck"><input type="checkbox" name="marketing_consent" value="1"><span>Dëshiroj të marr me email lajme dhe oferta nga Altus. Mund të çregjistrohem në çdo kohë. Opsionale.</span></label>
+<label class="ck"><input type="checkbox" name="whatsapp_consent" value="1"><span>Dëshiroj të marr lajme dhe oferta nga Altus në WhatsApp. Mund të çregjistrohem në çdo kohë duke shkruar STOP. Opsionale.</span></label>
+<div class="lf-a"><button class="btn" type="submit">Dërgo kërkesën</button><p class="lf-n">Mos dërgoni fjalëkalime, kredenciale ose informacione të tjera sensitive aksesi përmes kësaj forme.</p></div>
+<div class="lf-msg" role="status" hidden></div>
+</form>`;
+const scannerApp = `<div class="sc" data-scanner>
+<div class="sc-st" data-step="input"><form class="sc-f" data-scan-form><label class="sr" for="scU">Adresa e website-it</label><span class="sc-pre" aria-hidden="true">https://</span><input id="scU" type="text" placeholder="website-juaj.com" autocomplete="url" inputmode="url" data-scan-url><button class="btn" type="submit">Skano tani</button></form>
+<p class="sc-h">P.sh.: hotel-juaj.com, klinika-juaj.al, dyqani-juaj.com, pa https://</p></div>
+<div class="sc-st" data-step="scanning" hidden><ol class="sc-ps"><li data-ps="1">Aksesojmë faqen</li><li data-ps="2">Analizojmë 20+ tregues</li><li data-ps="3">Kalkulojmë rezultatin</li></ol><div class="sc-bar"><i data-scan-fill></i></div><p class="sc-status" data-scan-status role="status">Po aksesojmë website-in…</p></div>
+<div class="sc-st" data-step="lead" hidden><p class="sc-teaser" data-scan-teaser></p><p class="sc-in">Raporti juaj është gati! Fut të dhënat për ta shikuar:</p>
+<form class="lf sc-lf" data-scan-lead novalidate><input type="hidden" name="action" value="altus_gated_lead"><input type="hidden" name="lang" value="sq">
+<div class="hp" aria-hidden="true"><label>Website <input type="text" name="company_website_confirm" tabindex="-1" autocomplete="off"></label></div>
+<div class="lf-g">
+${field('Emri *', '<input type="text" name="name" required autocomplete="name" placeholder="Emri juaj i plotë">')}
+${field('Email *', '<input type="email" name="email" required autocomplete="email" placeholder="email@shembull.com">')}
+${field('Telefon', '<input type="tel" name="phone" autocomplete="tel" placeholder="+355 …">')}
+${field('Kompania', '<input type="text" name="company" autocomplete="organization" placeholder="Emri i biznesit tuaj">')}
+${field('Çfarë dëshironi të përmirësoni?', '<textarea name="message" rows="2" placeholder="P.sh.: SEO, shpejtësia, dizajni, më shumë klientë…"></textarea>', 1)}
+</div>
+<label class="ck"><input type="checkbox" name="privacy_consent" value="1" required><span>Kam lexuar <a href="/legal/privacy-policy" target="_blank" rel="noopener">Politikën e Privatësisë</a> dhe pranoj përpunimin e të dhënave. *</span></label>
+<label class="ck"><input type="checkbox" name="marketing_consent" value="1"><span>Dëshiroj të marr lajme dhe oferta nga Altus (opsionale).</span></label>
+<div class="lf-a"><button class="btn" type="submit">Shiko rezultatin</button></div>
+<div class="lf-msg" role="status" hidden></div>
+</form></div>
+<div class="sc-st" data-step="results" hidden><div class="sc-res" data-scan-results></div><div class="sc-ok"><b>Faleminderit!</b><p>Ekipi ynë do t’ju kontaktojë brenda pak orësh për të diskutuar rezultatet dhe mundësitë e përmirësimit.</p></div></div>
+<div class="sc-st" data-step="error" hidden><p class="sc-err" data-scan-error role="alert"></p><button class="btn w" type="button" data-scan-retry>Provo përsëri</button></div>
+<div class="lf-msg" data-scan-preview role="status" hidden></div>
+</div>`;
 
 /* ---------------- structured data (facts from altus.al and this site's own content) ---------------- */
 const ORG_ID = SITE + '/#organization';
@@ -273,7 +331,7 @@ const ORG = {
   hasOfferCatalog: { '@type': 'OfferCatalog', name: 'Shërbimet e ALTUS', itemListElement: [...SV, SV_TRAVEL, SV_EVENTS, SV_DRONE].map((x) => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name: x.name, url: x.url } })) },
 };
 const WEBSITE = { '@type': 'WebSite', '@id': SITE + '/#website', url: SITE + '/', name: 'ALTUS', alternateName: 'Altus Digital Marketing and IT Solutions', inLanguage: 'sq', publisher: { '@id': ORG_ID } };
-const PAGE_TYPE = { kontakt: 'ContactPage', rreth: 'AboutPage', punet: 'CollectionPage' };
+const PAGE_TYPE = { kontakt: 'ContactPage', rezervo: 'ContactPage', rreth: 'AboutPage', punet: 'CollectionPage' };
 const PAGE_LD = {
   home: () => [...SV, SV_TRAVEL, SV_EVENTS, SV_DRONE],
   marketing: () => SV.slice(0, 3),
@@ -283,7 +341,7 @@ const PAGE_LD = {
   media: () => [SV_EVENTS, SV_DRONE],
   punet: () => [{ '@type': 'ItemList', '@id': SITE + '/punet#projektet', name: 'Punët tona', numberOfItems: WORKS.length, itemListElement: WORKS.map((w, i) => ({ '@type': 'ListItem', position: i + 1, item: { '@type': 'WebSite', name: txt(w.n), url: w.u, description: txt(w.d) } })) }],
 };
-const NAMES = { marketing: 'Marketing', travel: 'Travel & Tourism', teknologji: 'Teknologji', punet: 'Punët', paketat: 'Paketat', media: 'Media', rreth: 'Rreth nesh', kontakt: 'Kontakt' };
+const NAMES = { marketing: 'Marketing', travel: 'Travel & Tourism', teknologji: 'Teknologji', punet: 'Punët', paketat: 'Paketat', media: 'Media', rreth: 'Rreth nesh', kontakt: 'Kontakt', rezervo: 'Rezervo konsultën', skaner: 'Website scanner', privatesia: 'Politika e privatësisë', cookies: 'Politika e cookies' };
 function jsonld(key, url, title, desc) {
   const wp = { '@type': PAGE_TYPE[key] || 'WebPage', '@id': url + '#webpage', url, name: txt(title), description: txt(desc), inLanguage: 'sq', isPartOf: { '@id': SITE + '/#website' }, about: { '@id': ORG_ID }, primaryImageOfPage: { '@type': 'ImageObject', url: SITE + '/assets/og.jpg' } };
   const graph = [ORG, WEBSITE, wp];
@@ -297,8 +355,8 @@ function jsonld(key, url, title, desc) {
 const SITEMAP = [];
 
 const page = ({ file, title, desc, key, shape, nav = '', body }) => {
-  const url = SITE + pathOf(file);
-  SITEMAP.push({ url, key });
+  const url = SITE + pathOf(file), enPath = enOf(pathOf(file)), enUrl = SITE + enPath;
+  SITEMAP.push({ url, key, enUrl });
   const html = `<!DOCTYPE html>
 <html lang="sq">
 <head>
@@ -309,7 +367,10 @@ const page = ({ file, title, desc, key, shape, nav = '', body }) => {
 <meta name="description" content="${attr(desc)}">
 <meta name="robots" content="${INDEX ? 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1' : 'noindex, nofollow'}">
 <link rel="canonical" href="${url}">
-${key === 'home' ? `<link rel="alternate" hreflang="sq" href="${SITE}/">\n<link rel="alternate" hreflang="en" href="${SITE}/en/">\n<link rel="alternate" hreflang="x-default" href="${SITE}/">\n` : ''}<meta property="og:locale" content="sq_AL">
+<link rel="alternate" hreflang="sq" href="${url}">
+<link rel="alternate" hreflang="en" href="${enUrl}">
+<link rel="alternate" hreflang="x-default" href="${url}">
+<meta property="og:locale" content="sq_AL">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ALTUS">
 <meta property="og:title" content="${attr(title)}">
@@ -340,12 +401,12 @@ ${key === 'home' ? `<link rel="alternate" hreflang="sq" href="${SITE}/">\n<link 
 <div class="ptr" id="cur" aria-hidden="true"><span>Vizito</span></div>
 <canvas id="gl" aria-hidden="true"></canvas>
 <div class="bar" id="bar" aria-hidden="true"></div>
-${header}
+${header.replaceAll('{{ALT_HREF}}', enPath)}
 <main id="main" data-page="${key}" data-shape="${shape}" data-nav="${nav}">
 ${body}
 </main>
 ${footer}
-<script>window.AltusGHLChat={"widgetId":"6aa2e576aabe9abc84feda61","locationId":"","privacyUrl":"https://altus.al/legal/privacy-policy/","contactUrl":"/kontakt"};</script>
+<script>window.AltusGHLChat={"widgetId":"6aa2e576aabe9abc84feda61","locationId":"","privacyUrl":"/legal/privacy-policy","contactUrl":"/kontakt"};</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
@@ -354,7 +415,8 @@ ${footer}
 </body>
 </html>
 `;
-  writeFileSync(join(OUT, file), html);
+  ensureDir(file); writeFileSync(join(OUT, file), html);
+  BUILT.push({ file, key, url, enUrl, enPath, path: pathOf(file), html });
   console.log(file, html.length);
 };
 
@@ -410,7 +472,7 @@ page({
   body: `${hero({ crumb: '<span>Shërbimet</span><span aria-hidden="true">/</span><span>Marketing</span>', h: 'Bëjeni biznesin tuaj më të njohur.', lead: 'Ktheni interesin në kërkesa nga klientët me Digital Marketing, Web &amp; E&#8209;commerce dhe SEO.', acts: `<ul class="jl"><li>${lnk('#digital', 'Digital Marketing')}</li><li>${lnk('#web', 'Web &amp; E-commerce')}</li><li>${lnk('#seo', 'SEO')}</li></ul>` })}
 ${svBlock('digital', 'digital')}
 ${svBlock('web', 'web', lnk('/punet', 'Shiko punët'))}
-${svBlock('seo', 'seo', lnk('https://altus.al/scanner/', 'Website scanner falas'))}
+${svBlock('seo', 'seo', lnk('/scanner', 'Website scanner falas'))}
 ${band(['Digital Marketing', 'Web &amp; E-commerce', 'SEO'])}
 <section class="sec wk-s"><div class="w">${sh('Disa nga punët për klientët tanë.', 'Faqe web, marketing dhe prezencë dixhitale për biznese shqiptare.')}<div class="wg g3">${['jeclaire', 'mappa', 'llaha'].map((k) => workCard(W[k], 3)).join('')}</div></div></section>
 ${cta()}
@@ -446,7 +508,7 @@ page({
   desc: 'Konsulencë IT, infrastrukturë dhe cloud, cybersecurity audit, AI chatbots, CRM dhe automatizim procesesh për bizneset në Tiranë.',
   body: `${hero({ crumb: '<span>Shërbimet</span><span aria-hidden="true">/</span><span>Teknologji</span>', h: 'Teknologji që e bën më të thjeshtë punën e përditshme.', lead: 'Teknologji web, zgjidhje IT, cybersecurity, chatbots me AI, CRM dhe automatizim.', acts: `<ul class="jl"><li>${lnk('#it', 'Zgjidhje IT')}</li><li>${lnk('#cyber', 'Cybersecurity')}</li><li>${lnk('#ai', 'AI &amp; Automation')}</li></ul>` })}
 ${svBlock('it', 'it')}
-${svBlock('cyber', 'cyber', lnk('https://altus.al/scanner/', 'Website scanner falas'))}
+${svBlock('cyber', 'cyber', lnk('/scanner', 'Website scanner falas'))}
 ${svBlock('ai', 'ai')}
 ${band(['Infrastrukturë', 'Siguri', 'Automatizim'])}
 ${scanner}
@@ -558,11 +620,48 @@ ${cta('Çdo projekt niset me një bisedë të qartë.', 'Tregoni situatën dhe o
 ${next('/', 'Kreu')}`,
 });
 
+page({
+  file: 'book-consultation.html', key: 'rezervo', shape: 'rise', nav: 'kontakt',
+  title: 'Rezervoni një konsultë falas | ALTUS',
+  desc: 'Rezervoni një konsultë falas me ALTUS për marketing dixhital, web, SEO ose zgjidhje IT. Zgjidhni orarin në kalendar ose na tregoni për projektin.',
+  body: `${hero({ sm: 1, crumb: '<span>Rezervo konsultën</span>', h: 'Rezervoni një konsultë për biznesin tuaj.', lead: 'Na tregoni situatën aktuale dhe rezultatin që kërkoni. Këtë informacion do ta përdorim për ta bërë bisedën e parë sa më konkrete.', acts: btn('#kalendari', 'Shiko oraret') + lnk('#forma', 'Na tregoni për projektin') })}
+<section class="sec" id="kalendari"><div class="w bk">
+<div class="bk-t">${sh('Rezervo një konsultë', 'Shiko oraret e disponueshme në kalendarin tonë.')}<p class="bk-n">Hapja e kalendarit nuk do të thotë që takimi është rezervuar. Konfirmimi jepet pasi përfundoni rezervimin.</p></div>
+<div class="cal" data-cal="${CAL}"><div class="cal-in"><p class="md-k">Kalendari</p><b>Zgjidhni ditën dhe orën që ju përshtatet.</b><div class="acts"><button class="btn" type="button" data-cal-open>Hap kalendarin</button><a class="lnk" href="${CAL}" target="_blank" rel="noopener">Hape në dritare të re</a></div></div></div>
+</div></section>
+<section class="sec sec-p" id="forma"><div class="w lf-w">${sh('Na tregoni për projektin', 'Plotësoni formularin dhe ju kontaktojmë brenda pak orësh pune.')}${leadForm}</div></section>
+<section class="sec"><div class="w">${sh('Zgjidhni mënyrën që i përshtatet bisedës.', 'Të gjitha kanalet të çojnë te i njëjti ekip, pa ndërmjetës dhe pa pritje në radhë.')}${CHANNELS}</div></section>
+${next('/kontakt', 'Kontakt')}`,
+});
+
+page({
+  file: 'scanner.html', key: 'skaner', shape: 'coil', nav: 'sherbimet',
+  title: 'Website Scanner Falas: SEO, Siguri & Shpejtësi | ALTUS',
+  desc: 'Skanoni falas website-in tuaj dhe zbuloni në 30 sekonda çfarë mund të përmirësoni për SEO, siguri, shpejtësi dhe më shumë.',
+  body: `${hero({ sm: 1, crumb: '<span>Website scanner</span>', h: 'Skano website-in tënd falas.', lead: 'Zbulo në 30 sekonda çfarë mund të përmirësosh për SEO, siguri, shpejtësi dhe më shumë.' })}
+<section class="sec sec-p" id="skaneri"><div class="w">${scannerApp}</div></section>
+${cta()}
+${next('/marketing', 'Marketing')}`,
+});
+
+for (const [name, key, h] of [['privacy-policy', 'privatesia', 'Politika e Privatësisë'], ['cookie-policy', 'cookies', 'Politika e Cookies']]) {
+  page({
+    file: `legal/${name}.html`, key, shape: 'inf', nav: '',
+    title: `${h} | ALTUS`,
+    desc: key === 'privatesia' ? 'Si i mbledh, përdor dhe mbron Altus të dhënat personale të vizitorëve dhe klientëve, dhe si mund t’i ushtroni të drejtat tuaja.' : 'Si përdor altus.al cookies dhe ruajtjen lokale, dhe si mund t’i ndryshoni zgjedhjet tuaja.',
+    body: `${hero({ sm: 1, crumb: `<span>${h}</span>`, h, lead: 'Altus, Garden Building, Rruga e Kavajës, Tiranë.' })}
+<section class="sec sec-p"><div class="w"><article class="legal" data-legal="${name}">${legalHtml(name, 'sq')}</article></div></section>`,
+  });
+}
+
 /* ---------------- sitemap and robots ---------------- */
-const PRI = { home: '1.0', marketing: '0.9', teknologji: '0.9', travel: '0.8', paketat: '0.8', punet: '0.7', media: '0.7', rreth: '0.6', kontakt: '0.7' };
+const PRI = { home: '1.0', marketing: '0.9', teknologji: '0.9', travel: '0.8', paketat: '0.8', punet: '0.7', media: '0.7', rreth: '0.6', kontakt: '0.7', rezervo: '0.7', skaner: '0.6', privatesia: '0.2', cookies: '0.2' };
 writeFileSync(join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${SITEMAP.map(({ url, key }) => `<url><loc>${url}</loc><priority>${PRI[key] || '0.5'}</priority></url>`).join('\n')}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+${SITEMAP.flatMap(({ url, key, enUrl }) => [url, enUrl].map((loc) => `<url><loc>${loc}</loc><xhtml:link rel="alternate" hreflang="sq" href="${url}"/><xhtml:link rel="alternate" hreflang="en" href="${enUrl}"/><priority>${PRI[key] || '0.5'}</priority></url>`)).join('\n')}
 </urlset>
 `);
 writeFileSync(join(OUT, 'robots.txt'), INDEX ? `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n` : 'User-agent: *\nAllow: /\n');
+
+/* ---------------- English version ---------------- */
+import('./i18n.mjs').then((m) => m.buildEnglish({ BUILT, OUT, SITE, legalHtml, ensureDir }));
