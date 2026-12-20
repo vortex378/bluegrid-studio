@@ -2,7 +2,7 @@
 /**
  * Plugin Name: ALTUS new website
  * Description: Serves the new ALTUS pages stored in wp-content/altus-site (each file starts with a PHP guard, so it cannot be opened directly). WordPress keeps the forms, scanner, chat, CRM, emails and tracking. ALTUS_SITE_MODE: 'off' (old site), 'preview' (new site only for visitors who opened /?altus_site_preview=1), 'on' (new site for everyone). Rollback: set the mode to 'off' or delete this file.
- * Version: 1.0.0
+ * Version: 1.1.0
  */
 defined( 'ABSPATH' ) || exit;
 
@@ -85,6 +85,23 @@ function altus_site_capture( $cb ) {
 	return (string) ob_get_clean();
 }
 
+/* The tracking markup changes rarely, so it is kept for an hour. With it, most pages are sent before the other plugins load. */
+function altus_site_cache_file() {
+	return ALTUS_SITE_DIR . '/_snippets.php';
+}
+function altus_site_cache_get() {
+	$f = altus_site_cache_file();
+	if ( ! is_readable( $f ) || time() - (int) filemtime( $f ) > HOUR_IN_SECONDS ) return null;
+	$data = json_decode( (string) preg_replace( '#^<\?php[^\n]*\?>\n#', '', (string) file_get_contents( $f ), 1 ), true );
+	return is_array( $data ) && isset( $data['head'], $data['body'], $data['foot'] ) ? $data : null;
+}
+function altus_site_cache_put( $data ) {
+	$f = altus_site_cache_file();
+	if ( is_readable( $f ) && time() - (int) filemtime( $f ) < 600 ) return;
+	$tmp = $f . '.' . getmypid() . '.tmp';
+	if ( false !== @file_put_contents( $tmp, "<?php http_response_code(404); exit; ?>\n" . wp_json_encode( $data ) ) ) @rename( $tmp, $f );
+}
+
 function altus_site_en_panel( $html ) {
 	$t = array(
 		'Cookies, sipas zgjedhjes suaj' => 'Cookies, your choice',
@@ -103,9 +120,13 @@ function altus_site_on() {
 	return 'preview' === ALTUS_SITE_MODE && ! empty( $_COOKIE['altus_site_preview'] );
 }
 
-add_action( 'wp', function () {
+function altus_site_handle( $early ) {
 	$method = isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( (string) $_SERVER['REQUEST_METHOD'] ) : 'GET';
 	if ( 'off' === ALTUS_SITE_MODE || is_admin() || wp_doing_ajax() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) || ! in_array( $method, array( 'GET', 'HEAD' ), true ) ) return;
+	$logged_in = false;
+	foreach ( array_keys( $_COOKIE ) as $c ) {
+		if ( 0 === strpos( (string) $c, 'wordpress_logged_in_' ) ) $logged_in = true;
+	}
 	$path = $GLOBALS['altus_site_path'];
 	$qs   = isset( $_SERVER['QUERY_STRING'] ) ? (string) $_SERVER['QUERY_STRING'] : '';
 
@@ -161,19 +182,27 @@ add_action( 'wp', function () {
 	$html = altus_site_read( $file );
 	if ( '' === $html ) return;
 	if ( $bare !== $path ) altus_site_go( $bare . $suffix, 301 );
-	$en = 0 === strpos( $bare, '/en' );
-
-	$head = altus_site_keep( altus_site_capture( 'wp_head' ), 'head' );
-	$body = altus_site_keep( altus_site_capture( function () { do_action( 'wp_body_open' ); } ), 'body' );
-	$foot = altus_site_keep( altus_site_capture( 'wp_footer' ), 'foot' );
+	$en   = 0 === strpos( $bare, '/en' );
+	$form = false !== strpos( $html, '{{ALTUS_NONCE}}' );
+	if ( $early ) {
+		// pages with the form need a fresh WordPress nonce; signed-in users get the full path
+		if ( $form || $logged_in ) return;
+		$snip = altus_site_cache_get();
+		if ( ! $snip ) return;
+		$head = $snip['head']; $body = $snip['body']; $foot = $snip['foot'];
+	} else {
+		$head = altus_site_keep( altus_site_capture( 'wp_head' ), 'head' );
+		$body = altus_site_keep( altus_site_capture( function () { do_action( 'wp_body_open' ); } ), 'body' );
+		$foot = altus_site_keep( altus_site_capture( 'wp_footer' ), 'foot' );
+		if ( ! $logged_in && ! is_user_logged_in() ) altus_site_cache_put( array( 'head' => $head, 'body' => $body, 'foot' => $foot ) );
+	}
 	if ( $en ) $foot = altus_site_en_panel( $foot );
 	$foot = preg_replace( '#(?:https?://[^/"\']+)?(?:/en)?/legal/(privacy-policy|cookie-policy)/?(?=["\'])#', ( $en ? '/en' : '' ) . '/legal/$1', $foot );
-	$form = false !== strpos( $html, '{{ALTUS_NONCE}}' );
 	$html = strtr( $html, array(
 		'<!--altus:head-->' => $head,
 		'<!--altus:body-->' => $body,
 		'<!--altus:foot-->' => $foot,
-		'{{ALTUS_NONCE}}'   => esc_attr( wp_create_nonce( 'altus_submit_lead' ) ),
+		'{{ALTUS_NONCE}}'   => $form ? esc_attr( wp_create_nonce( 'altus_submit_lead' ) ) : '',
 	) );
 
 	while ( ob_get_level() > 0 ) @ob_end_clean();
@@ -181,8 +210,11 @@ add_action( 'wp', function () {
 	header_remove( 'Expires' );
 	header_remove( 'Pragma' );
 	header( 'Content-Type: text/html; charset=UTF-8' );
-	header( 'Cache-Control: ' . ( $form || is_user_logged_in() ? 'private, no-store' : 'public, max-age=300' ) );
-	header( 'X-Altus-Site: 1' );
+	header( 'Cache-Control: ' . ( $form || $logged_in ? 'private, no-store' : 'public, max-age=300' ) );
+	header( 'X-Altus-Site: ' . ( $early ? 'fast' : 'full' ) );
 	if ( 'HEAD' !== $method ) echo $html;
 	exit;
-}, -10000 );
+}
+
+add_action( 'muplugins_loaded', function () { altus_site_handle( true ); }, 0 );
+add_action( 'wp', function () { altus_site_handle( false ); }, -10000 );
