@@ -7,7 +7,7 @@
 defined( 'ABSPATH' ) || exit;
 
 if ( ! defined( 'ALTUS_SITE_MODE' ) ) {
-	define( 'ALTUS_SITE_MODE', 'preview' );
+	define( 'ALTUS_SITE_MODE', 'on' );
 }
 define( 'ALTUS_SITE_DIR', WP_CONTENT_DIR . '/altus-site' );
 
@@ -114,9 +114,6 @@ add_action( 'wp', function () {
 		$on = '1' === (string) $_GET['altus_site_preview'];
 		setcookie( 'altus_site_preview', $on ? '1' : '', array( 'expires' => $on ? time() + 3 * DAY_IN_SECONDS : time() - 3600, 'path' => '/', 'secure' => is_ssl(), 'httponly' => true, 'samesite' => 'Lax' ) );
 		altus_site_go( '/' === $path ? '/' : $path, 302 );
-	}
-	if ( isset( $_GET['altus_site_debug'] ) ) {
-		header( 'X-Altus-Debug: mode=' . ALTUS_SITE_MODE . '; cookie=' . ( empty( $_COOKIE['altus_site_preview'] ) ? 0 : 1 ) . '; dir=' . ( is_dir( ALTUS_SITE_DIR ) ? 1 : 0 ) . '; readable=' . ( is_readable( ALTUS_SITE_DIR . '/index.html.php' ) ? 1 : 0 ) . '; path=' . rawurlencode( $path ) );
 	}
 	if ( ! altus_site_on() || ! is_dir( ALTUS_SITE_DIR ) ) return;
 

@@ -351,7 +351,8 @@
         : L('Për ofertat në WhatsApp, vendosni numrin me prefiks ndërkombëtar (p.sh. +355…).', 'For WhatsApp offers, enter your number with the international prefix (e.g. +355…).');
       box.hidden = false; box.setAttribute('role', 'alert');
     }
-    if (st) { var tgt = $('#forma', main) || f; setTimeout(function () { goTo(tgt); }, 600); }
+    // after the WordPress redirect, open the page at the form (the first-load code scrolls to the hash)
+    if (st && !location.hash && $('#forma', main)) history.replaceState(history.state, '', location.pathname + location.search + '#forma');
     cleanups.push(on(f, 'submit', function (e) {
       if (!f.checkValidity()) { e.preventDefault(); f.reportValidity(); return; }
       if (!LIVE) { e.preventDefault(); msg(box, PREVIEW); return; }
