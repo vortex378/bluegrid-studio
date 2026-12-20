@@ -7,7 +7,7 @@ cp dist/site.css dist/site.js dist/gl.js media/intro.mp4 media/og.jpg "$O/assets
 curl -fsSL https://registry.npmjs.org/@fontsource-variable/mona-sans/-/mona-sans-5.3.1.tgz -o m.tgz
 mkdir -p mf && tar xzf m.tgz -C mf
 cp mf/package/files/mona-sans-latin-standard-normal.woff2 "$O/assets/fonts/mona.woff2"
-B=https://altus.al/koncept/assets
+B=https://altus.al/assets
 L=$O/assets/logos
 for f in altus lavender testela flumen crystal plaza lovtaxi eurotaxi mappa tirananews; do curl -fsSL "$B/logos/$f.png" -o "$L/$f.png"; done
 curl -fsSL https://jeclaire.com/wp-content/uploads/2025/02/jeclaire-logo.png -o "$L/o-jeclaire.png"
