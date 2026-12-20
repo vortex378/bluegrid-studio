@@ -114,17 +114,17 @@
     },
     {
       "source": "/industries/:slug",
-      "destination": "/punet",
+      "destination": "/rreth#industrite",
       "permanent": true
     },
     {
       "source": "/industry/:slug",
-      "destination": "/punet",
+      "destination": "/rreth#industrite",
       "permanent": true
     },
     {
       "source": "/industries",
-      "destination": "/punet",
+      "destination": "/rreth#industrite",
       "permanent": true
     },
     {
@@ -259,17 +259,17 @@
     },
     {
       "source": "/en/industries/:slug",
-      "destination": "/en/punet",
+      "destination": "/en/rreth#industrite",
       "permanent": true
     },
     {
       "source": "/en/industry/:slug",
-      "destination": "/en/punet",
+      "destination": "/en/rreth#industrite",
       "permanent": true
     },
     {
       "source": "/en/industries",
-      "destination": "/en/punet",
+      "destination": "/en/rreth#industrite",
       "permanent": true
     },
     {

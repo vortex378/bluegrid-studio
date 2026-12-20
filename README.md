@@ -33,3 +33,12 @@ The chat launcher loads the HighLevel widget already connected on altus.al (widg
 `i18n: N phrases without an English version` when new Albanian text has no entry;
 set `I18N_MISSING=/path/file.json` to list them. Old WordPress `/en/...` paths redirect
 to the matching English pages in `vercel.json`.
+
+## altus.al (live)
+
+`wordpress/altus-site.php` is a WordPress must-use plugin. It serves the pages built with
+`LIVE=1 INDEX=1 SITE=https://altus.al ORIGIN=https://altus.al` from `../altus-site` (outside the
+web root; assets in `httpdocs/assets`) and keeps WordPress for the lead form (nonce injected),
+scanner, HighLevel chat, CRM, emails, consent panel, GTM, Google Ads, Site Kit and Metricool tags.
+`ALTUS_SITE_MODE`: `off` (old site), `preview` (only browsers that opened `/?altus_site_preview=1`),
+`on` (everyone). Rollback: set `off` or delete the file. `deploy/altus-live-v5.zip` is the bundle.

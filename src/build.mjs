@@ -13,6 +13,7 @@ const dots = (s) => s.replace(/ · /g, ', ');
 const SITE = (process.env.SITE || 'https://altus.al').replace(/\/+$/, '');
 const ORIGIN = (process.env.ORIGIN || SITE).replace(/\/+$/, '');
 const INDEX = process.env.INDEX === '1';
+const LIVE = process.env.LIVE === '1';
 const txt = (s) => String(s).replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
 const attr = (s) => txt(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 const pathOf = (file) => (file === 'index.html' ? '/' : '/' + file.replace(/\.html$/, ''));
@@ -235,7 +236,7 @@ const footer = `<footer class="ft"><div class="w">
 <div><h3>Udhëtime &amp; turizëm</h3><ul><li><a href="/travel">Marketing për turizëm</a></li><li><a href="/travel">Hotele &amp; resorte</a></li><li><a href="/travel#media">Rrjeti i medias së udhëtimit</a></li><li><a href="/media">Fotografi &amp; video për evente</a></li></ul></div>
 <div><h3>Kompania</h3><ul><li><a href="/punet">Punët tona</a></li><li><a href="/rreth#industrite">Industritë</a></li><li><a href="/rreth">Rreth Altus</a></li><li><a href="/kontakt">Kontakt</a></li><li><a href="https://www.instagram.com/altus.albania/" target="_blank" rel="noopener">Instagram</a></li></ul></div>
 </div>
-<div class="ft-b"><span>© 2026 ALTUS. Koncept i ri i faqes.</span><nav aria-label="Ligjore"><a href="/legal/privacy-policy">Privatësia</a><a href="/legal/cookie-policy">Cookies</a></nav></div>
+<div class="ft-b"><span>${LIVE ? '© 2026 ALTUS.' : '© 2026 ALTUS. Koncept i ri i faqes.'}</span><nav aria-label="Ligjore"><a href="/legal/privacy-policy">Privatësia</a><a href="/legal/cookie-policy">Cookies</a></nav></div>
 </div></footer>`;
 
 const CHANNELS = `<ul class="chn">
@@ -248,8 +249,8 @@ const ATTR_FIELDS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 
 const SVC_OPTS = ['Digital Marketing', 'Web &amp; E-commerce', 'SEO &amp; rritje organike', 'Zgjidhje IT', 'Cybersecurity', 'AI &amp; Automation', 'Travel &amp; Tourism', 'Media', 'Tjetër'];
 const BUDGET = [['under-500', 'Nën 50.000 ALL'], ['500-1000', '50.000–100.000 ALL'], ['1000-2500', '100.000–250.000 ALL'], ['2500-5000', '250.000–500.000 ALL'], ['5000-plus', '500.000+ ALL'], ['not-defined', 'Ende i papërcaktuar']];
 const field = (label, inner, full = '') => `<label class="fl${full ? ' full' : ''}"><span>${label}</span>${inner}</label>`;
-const leadForm = `<form class="lf" method="post" action="/wp-admin/admin-post.php" data-lead-form novalidate>
-<input type="hidden" name="action" value="altus_submit_lead"><input type="hidden" name="form_type" value="general"><input type="hidden" name="altus_form_nonce" value=""><input type="hidden" name="_wp_http_referer" value="/book-consultation/">
+const leadForm = `<form class="lf" method="post" action="/wp-admin/admin-post.php" data-lead-form data-altus-native-form="general" novalidate>
+<input type="hidden" name="action" value="altus_submit_lead"><input type="hidden" name="form_type" value="general"><input type="hidden" name="altus_form_nonce" value="${LIVE ? '{{ALTUS_NONCE}}' : ''}"><input type="hidden" name="_wp_http_referer" value="/book-consultation">
 <div class="hp" aria-hidden="true"><label>Kontroll website <input type="text" name="company_website_confirm" tabindex="-1" autocomplete="off"></label></div>
 <div class="lf-g">
 ${field('Emri *', '<input type="text" name="name" required autocomplete="name">')}
@@ -362,7 +363,7 @@ const page = ({ file, title, desc, key, shape, nav = '', body }) => {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="format-detection" content="telephone=no">
+${LIVE ? '<!--altus:head-->\n' : ''}<meta name="format-detection" content="telephone=no">
 <title>${attr(title)}</title>
 <meta name="description" content="${attr(desc)}">
 <meta name="robots" content="${INDEX ? 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1' : 'noindex, nofollow'}">
@@ -394,7 +395,7 @@ const page = ({ file, title, desc, key, shape, nav = '', body }) => {
 <script>document.documentElement.classList.add('js');try{if(!sessionStorage.getItem('altus-in')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('intro')}catch(e){}</script>
 </head>
 <body>
-<a class="skip" href="#main">Kalo te përmbajtja</a>
+${LIVE ? '<!--altus:body-->\n' : ''}<a class="skip" href="#main">Kalo te përmbajtja</a>
 <div class="iv" id="iv"><video muted playsinline preload="none" disablepictureinpicture disableremoteplayback aria-hidden="true"></video><img class="iv-logo" src="/assets/logos/altus.png" alt="" width="719" height="220"></div>
 <script>(function(){var h=document.documentElement,c=navigator.connection;if(!h.classList.contains('intro'))return;if(c&&(c.saveData||/2g/.test(c.effectiveType||''))){h.classList.remove('intro');return}var m=document.querySelector('meta[name=theme-color]');if(m)m.content='#050e2b';var v=document.querySelector('#iv video');v.muted=true;v.src='/assets/intro.mp4?v=${VER}';try{var p=v.play();if(p&&p.catch)p.catch(function(){window.__ivFail=1})}catch(e){window.__ivFail=1}})()</script>
 <div class="tr" id="tr" aria-hidden="true"><span class="tr-t"><b id="trT"></b></span></div>
@@ -412,7 +413,7 @@ ${footer}
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
 <script src="/assets/gl.js?v=${VER}"></script>
 <script src="/assets/site.js?v=${VER}"></script>
-</body>
+${LIVE ? '<!--altus:foot-->\n' : ''}</body>
 </html>
 `;
   ensureDir(file); writeFileSync(join(OUT, file), html);

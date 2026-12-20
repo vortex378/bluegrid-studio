@@ -338,7 +338,20 @@
     if (f.elements.language) f.elements.language.value = EN ? 'en' : 'sq';
     if (f.elements.landing_page) f.elements.landing_page.value = location.href;
     if (f.elements.referrer) f.elements.referrer.value = d.referrer;
-    var box = $('.lf-msg', f);
+    var box = $('.lf-msg', f), st = q.get('altus_form');
+    if (st === 'success') {
+      var rc = window.AltusReceiptToken || q.get('altus_receipt') || '';
+      var ok = mk('div', 'lf-ok'); ok.setAttribute('role', 'status');
+      ok.appendChild(mk('b', null, L('Faleminderit!', 'Thank you!')));
+      ok.appendChild(mk('p', null, L('Kërkesa juaj u regjistrua me sukses. Ekipi ynë e shqyrton brenda ditës pune dhe do t’ju përgjigjet me pyetjet e duhura.', 'Your request has been received. Our team reviews it within the working day and will reply with the right questions.')));
+      if (/^[a-f0-9]{16,64}$/.test(rc)) { var pr = mk('p', 'lf-ref', L('Kodi i referencës: ', 'Reference code: ')); pr.appendChild(mk('code', null, rc.slice(0, 12))); ok.appendChild(pr); }
+      f.hidden = true; f.parentNode.insertBefore(ok, f);
+    } else if (st === 'error' || st === 'whatsapp_phone') {
+      box.textContent = st === 'error' ? L('Kërkesa nuk mund të dërgohej. Ju lutemi kontrolloni fushat e detyrueshme dhe provoni përsëri.', 'The request could not be sent. Please check the required fields and try again.')
+        : L('Për ofertat në WhatsApp, vendosni numrin me prefiks ndërkombëtar (p.sh. +355…).', 'For WhatsApp offers, enter your number with the international prefix (e.g. +355…).');
+      box.hidden = false; box.setAttribute('role', 'alert');
+    }
+    if (st) { var tgt = $('#forma', main) || f; setTimeout(function () { goTo(tgt); }, 600); }
     cleanups.push(on(f, 'submit', function (e) {
       if (!f.checkValidity()) { e.preventDefault(); f.reportValidity(); return; }
       if (!LIVE) { e.preventDefault(); msg(box, PREVIEW); return; }
@@ -444,7 +457,8 @@
   if (d.fonts && d.fonts.ready) d.fonts.ready.then(frameGL);
 
   /* routing between the nine pages, behind a blue curtain */
-  var PAGES = Object.keys(NAMES);
+  // on altus.al the booking page always loads in full, so the WordPress tracking scripts see its form
+  var PAGES = Object.keys(NAMES).filter(function (p) { return !(LIVE && /book-consultation$/.test(p)); });
   var cache = {}, busy = false, bar = $('#bar'), trEl = $('#tr'), trT = $('#trT');
   function load(path) {
     if (!cache[path]) cache[path] = fetch(path, { credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).catch(function (e) { delete cache[path]; throw e; });

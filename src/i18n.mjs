@@ -64,9 +64,8 @@ export function buildEnglish({ BUILT, OUT, SITE, legalHtml, ensureDir }) {
         if (/property="og:locale"/.test(tag)) tag = tag.replace('sq_AL', 'en_US');
       }
       if (/^<link\b[^>]*rel="canonical"/.test(tag)) tag = tag.replace(b.url + '"', b.enUrl + '"');
-      if (/^<option\b/.test(tag)) tag = tag.replace(/(\svalue=")([^"]+)(")/, (m, p1, v, p3) => p1 + tr(v, b.file + ' @value') + p3);
       if (/^<(a|form)\b/.test(tag)) tag = tag.replace(/(\s(?:href|action)=")([^"]*)(")/, (m, p1, v, p3) => p1 + enHref(v) + p3);
-      if (/name="_wp_http_referer"/.test(tag)) tag = tag.replace('value="/book-consultation/"', 'value="/en/book-consultation/"');
+      if (/name="_wp_http_referer"/.test(tag)) tag = tag.replace('value="/book-consultation"', 'value="/en/book-consultation"');
       if (/name="lang" value="sq"/.test(tag)) tag = tag.replace('value="sq"', 'value="en"');
       parts[i] = tag;
     }
