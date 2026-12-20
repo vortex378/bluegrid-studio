@@ -120,12 +120,6 @@ add_action( 'wp', function () {
 	}
 	if ( ! altus_site_on() || ! is_dir( ALTUS_SITE_DIR ) ) return;
 
-	// query keys that WordPress itself would use mean the request is not for these pages
-	foreach ( array_keys( $_GET ) as $k ) {
-		if ( ! preg_match( '/^(utm_[a-z]+|gclid|gbraid|wbraid|fbclid|msclkid|_ga|ref|paketa|package|url|altus_form|altus_lead_type|altus_receipt)$/', (string) $k ) ) return;
-	}
-	$suffix = '' === $qs ? '' : '?' . $qs;
-
 	// sitemaps
 	if ( '/wp-sitemap.xml' === $path && '' !== ( $xml = altus_site_read( 'sitemap.xml' ) ) ) {
 		while ( ob_get_level() > 0 ) @ob_end_clean();
@@ -134,12 +128,19 @@ add_action( 'wp', function () {
 		header( 'Content-Type: application/xml; charset=UTF-8' );
 		header( 'X-Robots-Tag: noindex, follow' );
 		header( 'Cache-Control: public, max-age=3600' );
+		header( 'X-Altus-Site: 1' );
 		if ( 'HEAD' !== $method ) echo $xml;
 		exit;
 	}
 	if ( preg_match( '#^/wp-sitemap-[a-z0-9_-]+\.xml$#', $path ) ) {
 		altus_site_go( '/wp-sitemap.xml', 301 );
 	}
+
+	// query keys that WordPress itself would use mean the request is not for these pages
+	foreach ( array_keys( $_GET ) as $k ) {
+		if ( ! preg_match( '/^(utm_[a-z]+|gclid|gbraid|wbraid|fbclid|msclkid|_ga|ref|paketa|package|url|altus_form|altus_lead_type|altus_receipt)$/', (string) $k ) ) return;
+	}
+	$suffix = '' === $qs ? '' : '?' . $qs;
 
 	// old addresses
 	$bare = '/' === $path ? '/' : rtrim( $path, '/' );
