@@ -249,7 +249,7 @@ const ATTR_FIELDS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 
 const SVC_OPTS = ['Digital Marketing', 'Web &amp; E-commerce', 'SEO &amp; rritje organike', 'Zgjidhje IT', 'Cybersecurity', 'AI &amp; Automation', 'Travel &amp; Tourism', 'Media', 'Tjetër'];
 const BUDGET = [['under-500', 'Nën 50.000 ALL'], ['500-1000', '50.000–100.000 ALL'], ['1000-2500', '100.000–250.000 ALL'], ['2500-5000', '250.000–500.000 ALL'], ['5000-plus', '500.000+ ALL'], ['not-defined', 'Ende i papërcaktuar']];
 const field = (label, inner, full = '') => `<label class="fl${full ? ' full' : ''}"><span>${label}</span>${inner}</label>`;
-const leadForm = `<form class="lf" method="post" action="/wp-admin/admin-post.php" data-lead-form data-altus-native-form="general" novalidate>
+const leadForm = `<form class="lf" method="post" action="/wp-admin/admin-post.php" data-lead-form data-altus-native-form="general">
 <input type="hidden" name="action" value="altus_submit_lead"><input type="hidden" name="form_type" value="general"><input type="hidden" name="altus_form_nonce" value="${LIVE ? '{{ALTUS_NONCE}}' : ''}"><input type="hidden" name="_wp_http_referer" value="/book-consultation">
 <div class="hp" aria-hidden="true"><label>Kontroll website <input type="text" name="company_website_confirm" tabindex="-1" autocomplete="off"></label></div>
 <div class="lf-g">
