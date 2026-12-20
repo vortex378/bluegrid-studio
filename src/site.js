@@ -451,6 +451,64 @@
     });
   }
 
+  /* chat: the HighLevel (LeadConnector) widget already connected on altus.al, loaded only when the visitor asks for it */
+  (function () {
+    var cfg = window.AltusGHLChat || {};
+    if (!/^[a-zA-Z0-9_-]{6,100}$/.test(cfg.widgetId || '') || d.getElementById('altus-ghl-launcher')) return;
+    function el(tag, cls, text) { var e = d.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+    var root = el('aside', 'cb'); root.id = 'altus-ghl-launcher'; root.setAttribute('aria-label', 'Asistenti Altus');
+    var panel = el('div', 'cb-p'); panel.id = 'altus-ghl-panel'; panel.hidden = true;
+    panel.appendChild(el('p', 'cb-t', 'Bisedo me Altus'));
+    panel.appendChild(el('p', 'cb-s', 'Chat-i ngarkohet vetëm kur e hapni.'));
+    var status = el('p', 'cb-st'); status.setAttribute('role', 'status'); panel.appendChild(status);
+    var row = el('div', 'cb-a'), start = el('button', 'btn sm cb-go', 'Hap chat'), cancel = el('button', 'cb-x', 'Mbyll');
+    start.type = 'button'; cancel.type = 'button'; row.appendChild(start); row.appendChild(cancel); panel.appendChild(row);
+    if (cfg.privacyUrl && /^https?:\/\//.test(cfg.privacyUrl)) { var pr = el('a', 'cb-pr', 'Politika e privatësisë'); pr.href = cfg.privacyUrl; pr.target = '_blank'; pr.rel = 'noopener noreferrer'; panel.appendChild(pr); }
+    var launch = el('button', 'cb-l'); launch.type = 'button';
+    launch.innerHTML = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M20 11.5a8 8 0 0 1-8 8H5l-3 2v-10a9 9 0 0 1 18 0Z M7.5 10h9 M7.5 14h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Bisedo me Altus</span>';
+    launch.setAttribute('aria-controls', panel.id); launch.setAttribute('aria-expanded', 'false'); launch.setAttribute('aria-label', 'Bisedo me Altus');
+    root.appendChild(panel); root.appendChild(launch); body.appendChild(root);
+    var loading = false, ready = false;
+    function close() { panel.hidden = true; launch.setAttribute('aria-expanded', 'false'); }
+    launch.addEventListener('click', function () { panel.hidden = !panel.hidden; launch.setAttribute('aria-expanded', String(!panel.hidden)); if (!panel.hidden) start.focus(); });
+    cancel.addEventListener('click', function () { close(); launch.focus(); });
+    root.addEventListener('keydown', function (e) { if (e.key === 'Escape') { close(); launch.focus(); } });
+    function fail(msg) {
+      loading = false; start.disabled = false; status.textContent = msg || 'Chat-i nuk u ngarkua. Provoni përsëri ose përdorni faqen Kontakt.';
+      if (!panel.querySelector('.cb-ct')) { var a = el('a', 'cb-ct', 'Hap Kontakt'); a.href = cfg.contactUrl || '/kontakt'; panel.appendChild(a); }
+    }
+    function openWhenReady() {
+      var n = 0, timer = setInterval(function () {
+        var api = window.leadConnector && window.leadConnector.chatWidget;
+        if (api && typeof api.openWidget === 'function') {
+          clearInterval(timer);
+          try { api.openWidget(); ready = true; loading = false; close(); root.hidden = true; } catch (e) { fail(); }
+        } else if (++n >= 60) {
+          clearInterval(timer); loading = false; start.disabled = false;
+          status.textContent = 'Kodi i chat-it u ngarkua. Përdorni ikonën e HighLevel që shfaqet në faqe; nëse mungon, përdorni Kontakt.';
+        }
+      }, 200);
+    }
+    start.addEventListener('click', function () {
+      if (loading || ready) return;
+      loading = true; start.disabled = true; status.textContent = 'Duke hapur chat-in...';
+      var src = 'https://widgets.leadconnectorhq.com/loader.js', existing = d.querySelector('script[src="' + src + '"]');
+      if (existing) {
+        if (existing.dataset.widgetId && existing.dataset.widgetId !== cfg.widgetId) { fail('U gjet një widget tjetër HighLevel. Administratori duhet të heqë instalimin e dyfishtë.'); return; }
+        openWhenReady(); return;
+      }
+      var mount = d.createElement('div'); mount.setAttribute('data-chat-widget', ''); mount.setAttribute('data-widget-id', cfg.widgetId);
+      if (cfg.locationId) mount.setAttribute('data-location-id', cfg.locationId);
+      body.appendChild(mount);
+      var sc = d.createElement('script'); sc.src = src; sc.async = true;
+      sc.setAttribute('data-widget-id', cfg.widgetId);
+      sc.setAttribute('data-resources-url', 'https://widgets.leadconnectorhq.com/chat-widget/loader.js');
+      sc.onload = openWhenReady;
+      sc.onerror = function () { sc.remove(); mount.remove(); fail(); };
+      body.appendChild(sc);
+    });
+  })();
+
   /* first load */
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   var main0 = $('main');

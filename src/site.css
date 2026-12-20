@@ -501,3 +501,21 @@ html.ivlock,html.ivlock body{overflow:hidden}
 .pl li:nth-child(3) .pl-d{color:rgba(255,255,255,.78)}
 .pl li:nth-child(3) .pl-k{color:var(--amber)}
 }
+/* chat launcher: HighLevel widget, loaded on demand */
+.cb{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:70;display:flex;flex-direction:column;align-items:flex-end;gap:12px}
+.cb[hidden],.intro .cb,body.mo .cb{display:none}
+.cb-l{display:inline-flex;align-items:center;gap:10px;height:52px;padding:0 20px 0 16px;border:0;border-radius:999px;background:var(--ink);color:#fff;font:inherit;font-size:15px;font-weight:600;cursor:pointer;box-shadow:0 16px 36px -14px rgba(0,15,57,.5);transition:background .3s,transform .4s var(--e)}
+.cb-l svg{width:22px;height:22px;flex:none}
+.cb-l[aria-expanded=true]{background:var(--blue)}
+.cb-l:focus-visible,.cb-x:focus-visible,.cb .btn:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+.cb-p{width:min(320px,calc(100vw - 32px));padding:20px 20px 18px;border-radius:22px;background:var(--paper);box-shadow:0 30px 60px -24px rgba(0,15,57,.4),0 0 0 1px var(--line)}
+.cb-p[hidden]{display:none}
+.cb-t{font-weight:640;font-size:19px;letter-spacing:-.015em}
+.cb-s{margin-top:4px;font-size:14px;color:var(--mist)}
+.cb-st{margin-top:6px;font-size:14px;color:var(--ink)}
+.cb-st:empty{display:none}
+.cb-a{display:flex;align-items:center;gap:8px;margin-top:16px}
+.cb-x{height:42px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:none;color:var(--ink);font:inherit;font-size:14.5px;font-weight:560;cursor:pointer;transition:border-color .25s}
+.cb-pr,.cb-ct{display:inline-block;margin-top:14px;margin-right:14px;font-size:13px;color:var(--mist);text-decoration:underline;text-underline-offset:3px}
+@media (hover:hover){.cb-l:hover{background:var(--blue)}.cb-x:hover{border-color:var(--ink)}.cb-pr:hover,.cb-ct:hover{color:var(--ink)}}
+@media (max-width:560px){.cb-l{width:56px;height:56px;padding:0;justify-content:center}.cb-l span{display:none}}

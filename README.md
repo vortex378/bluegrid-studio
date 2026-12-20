@@ -3,8 +3,25 @@
 Source of the redesign concept published at https://altus-koncept.vercel.app.
 This branch is independent of `main` (the BlueGrid site) and shares no history with it.
 
-- `src/build.mjs`: generates the nine static pages
-- `src/site.css`, `src/site.js`, `src/gl.js`: readable styles, scroll choreography and the WebGL ribbon
+- `src/build.mjs`: generates the nine static pages, `sitemap.xml` and `robots.txt`
+- `src/site.css`, `src/site.js`, `src/gl.js`: readable styles, scroll choreography, the chat launcher and the WebGL ribbon
 - `dist/`: minified copies of those three files, used by the deployment
-- `media/intro.mp4`: the 3D logo film played as the intro
+- `media/intro.mp4`: the 3D logo film played as the intro; `media/og.jpg`: the share image
 - `build.sh`: builds the site into `./public` (`VER=<version> sh build.sh public`)
+- `vercel.json`: clean URLs, permanent redirects from the old WordPress addresses (`/digital-marketing`, `/pricing`, `/about`, ...) to the new pages, and a `noindex` header for the concept
+
+## Build settings
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `SITE` | `https://altus.al` | canonical URLs, structured data and sitemap |
+| `ORIGIN` | same as `SITE` | absolute address of the share image |
+| `INDEX` | unset | set to `1` only on the real domain, to let search engines index the pages |
+
+## Before replacing altus.al
+
+1. Build with `INDEX=1` and remove the `X-Robots-Tag` header from `vercel.json`.
+2. Keep the legal pages (`/legal/privacy-policy/`, `/legal/cookie-policy/`, `/legal/terms/`) and the English site (`/en/`).
+3. Keep the redirects, then submit `https://altus.al/sitemap.xml` in Google Search Console and Bing Webmaster Tools.
+
+The chat launcher loads the HighLevel widget already connected on altus.al (widget `6aa2e576aabe9abc84feda61`) only when a visitor opens it. It uses the same element id as the `altus-core` plugin, so the two never appear twice.

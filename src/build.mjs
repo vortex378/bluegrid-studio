@@ -7,6 +7,13 @@ mkdirSync(OUT, { recursive: true });
 const BOOK = 'https://altus.al/book-consultation/';
 const VER = process.env.VER || Date.now().toString(36);
 const dots = (s) => s.replace(/ · /g, ', ');
+// where the site will live (canonical URLs, schema, sitemap) and where this build is served (share images)
+const SITE = (process.env.SITE || 'https://altus.al').replace(/\/+$/, '');
+const ORIGIN = (process.env.ORIGIN || SITE).replace(/\/+$/, '');
+const INDEX = process.env.INDEX === '1';
+const txt = (s) => String(s).replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+const attr = (s) => txt(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+const pathOf = (file) => (file === 'index.html' ? '/' : '/' + file.replace(/\.html$/, ''));
 
 /* ---------------- data (all content from altus.al) ---------------- */
 const LOGOS = [
@@ -226,21 +233,97 @@ const footer = `<footer class="ft"><div class="w">
 <div class="ft-b"><span>© 2026 ALTUS. Koncept i ri i faqes.</span><nav aria-label="Ligjore"><a href="https://altus.al/legal/privacy-policy/">Privatësia</a><a href="https://altus.al/legal/cookie-policy/">Cookies</a><a href="https://altus.al/legal/terms/">Kushtet</a></nav></div>
 </div></footer>`;
 
+/* ---------------- structured data (facts from altus.al and this site's own content) ---------------- */
+const ORG_ID = SITE + '/#organization';
+const AREA = [{ '@type': 'Country', name: 'Albania' }];
+const amount = (v) => Number(String(v).replace(/\./g, '').replace(/[^0-9]/g, ''));
+const SV = [
+  ['digital', '/marketing#digital'], ['web', '/marketing#web'], ['seo', '/marketing#seo'],
+  ['it', '/teknologji#it'], ['cyber', '/teknologji#cyber'], ['ai', '/teknologji#ai'],
+].map(([k, href]) => ({ '@type': 'Service', '@id': SITE + href, name: txt(SERVICES[k].t), serviceType: txt(SERVICES[k].t), description: txt(SERVICES[k].lead), url: SITE + href, provider: { '@id': ORG_ID }, areaServed: AREA }));
+const SV_TRAVEL = { '@type': 'Service', '@id': SITE + '/travel#service', name: 'Marketing për turizëm', serviceType: 'Travel & Tourism Marketing', description: 'Marketing turizmi për Shqipërinë dhe Ballkanin: hotele, resorte, destinacione dhe operatorë turistikë. Strategji, media dhe teknologji për më shumë rezervime.', url: SITE + '/travel', provider: { '@id': ORG_ID }, areaServed: AREA };
+const SV_EVENTS = { '@type': 'Service', '@id': SITE + '/media#evente', name: 'Fotografi & video për evente', serviceType: 'Event photography and videography', description: 'Fotografim profesional, video dhe montazh për dasma, fejesa, pagëzime, ditëlindje dhe gender reveal.', url: SITE + '/media', provider: { '@id': ORG_ID }, areaServed: AREA,
+  hasOfferCatalog: { '@type': 'OfferCatalog', name: 'Evente', itemListElement: EVENTS.map(([n, sub, pr]) => {
+    const nums = String(pr).match(/\d{1,3}(?:\.\d{3})+/g) || [];
+    const spec = { '@type': 'PriceSpecification', priceCurrency: 'ALL' };
+    if (nums.length > 1) { spec.minPrice = amount(nums[0]); spec.maxPrice = amount(nums[1]); } else if (/nga/i.test(pr)) spec.minPrice = amount(nums[0]); else spec.price = amount(nums[0]);
+    return { '@type': 'Offer', name: txt(n + ', ' + sub), priceSpecification: spec };
+  }) } };
+const SV_DRONE = { '@type': 'Service', '@id': SITE + '/media#drone', name: 'Drone Show', serviceType: 'Drone light show', description: 'Shfaqje me 200, 300 ose 500 dronë, deri në 15 minuta.', url: SITE + '/media', provider: { '@id': ORG_ID }, areaServed: AREA,
+  offers: { '@type': 'Offer', priceSpecification: { '@type': 'UnitPriceSpecification', minPrice: 6000, priceCurrency: 'ALL', unitText: 'dron' } } };
+const PACKS = { '@type': 'OfferCatalog', '@id': SITE + '/paketat#paketat', name: 'Paketat & çmimet', url: SITE + '/paketat',
+  itemListElement: [...PK.s, ...PK.p].map((k) => ({ '@type': 'Offer', name: txt(k.f + ': ' + k.n), description: txt(k.s), priceCurrency: 'ALL', price: amount(k.p),
+    priceSpecification: { '@type': 'UnitPriceSpecification', priceCurrency: 'ALL', [k.from ? 'minPrice' : 'price']: amount(k.p), unitText: 'muaj' },
+    itemOffered: { '@type': 'Service', name: txt(k.f + ': ' + k.n) }, seller: { '@id': ORG_ID } })) };
+const ORG = {
+  '@type': ['ProfessionalService', 'Organization'], '@id': ORG_ID,
+  name: 'Altus Digital Marketing and IT Solutions', alternateName: ['ALTUS', 'Altus Albania'],
+  description: 'ALTUS është një kompani rritjeje me bazë në Tiranë që kombinon Digital Marketing, performance, web, SEO, CRM, automatizim me AI, cybersecurity dhe ekspertizë në Travel & Tourism.',
+  url: SITE + '/', logo: { '@type': 'ImageObject', '@id': SITE + '/#logo', url: SITE + '/assets/logos/altus.png', width: 719, height: 220 }, image: SITE + '/assets/og.jpg',
+  email: 'info@altus.al', telephone: '+355692067636',
+  address: { '@type': 'PostalAddress', streetAddress: 'Garden Building, Kavaja St.', addressLocality: 'Tirana', addressRegion: 'Tirana', postalCode: '1002', addressCountry: 'AL' },
+  geo: { '@type': 'GeoCoordinates', latitude: 41.32703776158307, longitude: 19.806062755731936 },
+  hasMap: 'https://www.google.com/maps/search/?api=1&query=41.32703776158307,19.806062755731936',
+  openingHoursSpecification: [
+    { '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], opens: '09:00', closes: '17:00' },
+    { '@type': 'OpeningHoursSpecification', dayOfWeek: 'Saturday', opens: '09:00', closes: '13:00' }],
+  contactPoint: { '@type': 'ContactPoint', contactType: 'customer service', telephone: '+355692067636', email: 'info@altus.al', areaServed: 'AL', availableLanguage: ['sq', 'en'] },
+  areaServed: AREA, sameAs: ['https://www.instagram.com/altus.albania/'],
+  knowsAbout: ['Marketing dixhital', 'Menaxhim social media', 'Google Ads', 'Meta Ads', 'Faqe web', 'E-commerce', 'SEO', 'Local SEO', 'Zgjidhje IT', 'Cybersecurity', 'AI chatbots', 'CRM', 'Marketing turizmi', 'Fotografi dhe video për evente', 'Drone Show'],
+  hasOfferCatalog: { '@type': 'OfferCatalog', name: 'Shërbimet e ALTUS', itemListElement: [...SV, SV_TRAVEL, SV_EVENTS, SV_DRONE].map((x) => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name: x.name, url: x.url } })) },
+};
+const WEBSITE = { '@type': 'WebSite', '@id': SITE + '/#website', url: SITE + '/', name: 'ALTUS', alternateName: 'Altus Digital Marketing and IT Solutions', inLanguage: 'sq', publisher: { '@id': ORG_ID } };
+const PAGE_TYPE = { kontakt: 'ContactPage', rreth: 'AboutPage', punet: 'CollectionPage' };
+const PAGE_LD = {
+  home: () => [...SV, SV_TRAVEL, SV_EVENTS, SV_DRONE],
+  marketing: () => SV.slice(0, 3),
+  travel: () => [SV_TRAVEL],
+  teknologji: () => SV.slice(3),
+  paketat: () => [PACKS],
+  media: () => [SV_EVENTS, SV_DRONE],
+  punet: () => [{ '@type': 'ItemList', '@id': SITE + '/punet#projektet', name: 'Punët tona', numberOfItems: WORKS.length, itemListElement: WORKS.map((w, i) => ({ '@type': 'ListItem', position: i + 1, item: { '@type': 'WebSite', name: txt(w.n), url: w.u, description: txt(w.d) } })) }],
+};
+const NAMES = { marketing: 'Marketing', travel: 'Travel & Tourism', teknologji: 'Teknologji', punet: 'Punët', paketat: 'Paketat', media: 'Media', rreth: 'Rreth nesh', kontakt: 'Kontakt' };
+function jsonld(key, url, title, desc) {
+  const wp = { '@type': PAGE_TYPE[key] || 'WebPage', '@id': url + '#webpage', url, name: txt(title), description: txt(desc), inLanguage: 'sq', isPartOf: { '@id': SITE + '/#website' }, about: { '@id': ORG_ID }, primaryImageOfPage: { '@type': 'ImageObject', url: SITE + '/assets/og.jpg' } };
+  const graph = [ORG, WEBSITE, wp];
+  if (key !== 'home') {
+    wp.breadcrumb = { '@id': url + '#breadcrumb' };
+    graph.push({ '@type': 'BreadcrumbList', '@id': url + '#breadcrumb', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Kreu', item: SITE + '/' }, { '@type': 'ListItem', position: 2, name: NAMES[key] || txt(title), item: url }] });
+  }
+  if (PAGE_LD[key]) graph.push(...PAGE_LD[key]());
+  return JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c');
+}
+const SITEMAP = [];
+
 const page = ({ file, title, desc, key, shape, nav = '', body }) => {
+  const url = SITE + pathOf(file);
+  SITEMAP.push({ url, key });
   const html = `<!DOCTYPE html>
 <html lang="sq">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="format-detection" content="telephone=no">
-<title>${title}</title>
-<meta name="robots" content="noindex, nofollow">
-<meta name="description" content="${desc}">
+<title>${attr(title)}</title>
+<meta name="description" content="${attr(desc)}">
+<meta name="robots" content="${INDEX ? 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1' : 'noindex, nofollow'}">
+<link rel="canonical" href="${url}">
+${key === 'home' ? `<link rel="alternate" hreflang="sq" href="${SITE}/">\n<link rel="alternate" hreflang="en" href="${SITE}/en/">\n<link rel="alternate" hreflang="x-default" href="${SITE}/">\n` : ''}<meta property="og:locale" content="sq_AL">
 <meta property="og:type" content="website">
-<meta property="og:title" content="${title}">
-<meta property="og:description" content="${desc}">
-<meta property="og:image" content="https://altus-koncept.vercel.app/assets/logos/icon.png">
-<meta name="twitter:card" content="summary">
+<meta property="og:site_name" content="ALTUS">
+<meta property="og:title" content="${attr(title)}">
+<meta property="og:description" content="${attr(desc)}">
+<meta property="og:url" content="${url}">
+<meta property="og:image" content="${ORIGIN}/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ALTUS, agjenci marketingu dhe teknologjie në Tiranë">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${attr(title)}">
+<meta name="twitter:description" content="${attr(desc)}">
+<meta name="twitter:image" content="${ORIGIN}/assets/og.jpg">
+<script type="application/ld+json">${jsonld(key, url, title, desc)}</script>
 <meta name="theme-color" content="#f2f4f8">
 <link rel="icon" href="/assets/logos/icon.png">
 <link rel="preload" href="/assets/fonts/mona.woff2" as="font" type="font/woff2" crossorigin>
@@ -262,6 +345,7 @@ ${header}
 ${body}
 </main>
 ${footer}
+<script>window.AltusGHLChat={"widgetId":"6aa2e576aabe9abc84feda61","locationId":"","privacyUrl":"https://altus.al/legal/privacy-policy/","contactUrl":"/kontakt"};</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
@@ -277,8 +361,8 @@ ${footer}
 /* ---------------- pages ---------------- */
 page({
   file: 'index.html', key: 'home', shape: 'a',
-  title: 'ALTUS — Marketing dhe teknologji për rritjen e biznesit tuaj',
-  desc: 'Agjenci marketingu dhe teknologjie në Tiranë: marketing dixhital, faqe web, SEO, zgjidhje IT, cybersecurity dhe AI.',
+  title: 'ALTUS | Agjenci Marketingu & Teknologjie në Tiranë',
+  desc: 'ALTUS është agjenci marketingu dhe teknologjie në Tiranë: marketing dixhital, faqe web dhe e-commerce, SEO, zgjidhje IT, cybersecurity dhe AI.',
   body: `${hero({ home: 1, h: 'Marketing dhe teknologji për rritjen e biznesit tuaj.', lead: 'Ju ndihmojmë të gjeni klientë të rinj dhe të thjeshtoni punën e përditshme, me marketing dixhital, faqe web dhe zgjidhje IT që i përshtaten biznesit tuaj.', acts: btn('#paketat', 'Shiko paketat') + lnk(BOOK, 'Rezervo konsultën falas') })}
 ${packages()}
 <section class="sec cl"><div class="w">${sh('16 biznese shqiptare, një partner për rritjen.', 'Nga klinikat dhe resortet te taksitë, mediat dhe e-commerce.')}${logoWall()}</div></section>
@@ -321,8 +405,8 @@ ${next('/marketing', 'Marketing')}`,
 
 page({
   file: 'marketing.html', key: 'marketing', shape: 'rise', nav: 'sherbimet',
-  title: 'Marketing — Digital Marketing, Web & SEO | ALTUS',
-  desc: 'Digital Marketing, Web & E-commerce dhe SEO nga ALTUS në Tiranë.',
+  title: 'Marketing Dixhital, Faqe Web & SEO në Tiranë | ALTUS',
+  desc: 'Strategji marketingu dixhital, social media, Google dhe Meta Ads, faqe web, dyqane online dhe SEO për biznese në Tiranë. Konsultë fillestare falas.',
   body: `${hero({ crumb: '<span>Shërbimet</span><span aria-hidden="true">/</span><span>Marketing</span>', h: 'Bëjeni biznesin tuaj më të njohur.', lead: 'Ktheni interesin në kërkesa nga klientët me Digital Marketing, Web &amp; E&#8209;commerce dhe SEO.', acts: `<ul class="jl"><li>${lnk('#digital', 'Digital Marketing')}</li><li>${lnk('#web', 'Web &amp; E-commerce')}</li><li>${lnk('#seo', 'SEO')}</li></ul>` })}
 ${svBlock('digital', 'digital')}
 ${svBlock('web', 'web', lnk('/punet', 'Shiko punët'))}
@@ -335,8 +419,8 @@ ${next('/travel', 'Travel &amp; Tourism')}`,
 
 page({
   file: 'travel.html', key: 'travel', shape: 'horizon', nav: 'sherbimet',
-  title: 'Marketing për turizëm — Travel & Tourism | ALTUS',
-  desc: 'Marketing për turizëm: tërhiqni më shumë turistë dhe shtoni mundësitë për rezervime.',
+  title: 'Marketing Turizmi për Hotele & Destinacione | ALTUS',
+  desc: 'Marketing turizmi për Shqipërinë dhe Ballkanin: hotele, resorte, destinacione dhe operatorë turistikë. Strategji, media dhe teknologji për më shumë rezervime.',
   body: `${hero({ crumb: '<span>Shërbimet</span><span aria-hidden="true">/</span><span>Travel &amp; Tourism</span>', h: 'Marketing për turizëm.', lead: 'Tërhiqni më shumë turistë dhe shtoni mundësitë për rezervime.', acts: btn(BOOK, 'Kërko strategji turizmi') })}
 <section class="sec"><div class="w">${sh('Tërhiq. Konverto. Ruaj.', 'Rrugëtimi i rezervimit.')}
 <ol class="fn"><li><b>Tërhiq</b><span>Content, search, social, paid media</span></li><li><b>Konverto</b><span>Website, booking funnel, WhatsApp</span></li><li><b>Ruaj</b><span>CRM, email, remarketing</span></li></ol></div></section>
@@ -358,8 +442,8 @@ ${next('/teknologji', 'Teknologji')}`,
 
 page({
   file: 'teknologji.html', key: 'teknologji', shape: 'coil', nav: 'sherbimet',
-  title: 'Teknologji — IT, Cybersecurity & AI | ALTUS',
-  desc: 'Zgjidhje IT, cybersecurity dhe AI & automation nga ALTUS në Tiranë.',
+  title: 'Zgjidhje IT, Cybersecurity & AI për Biznesin | ALTUS',
+  desc: 'Konsulencë IT, infrastrukturë dhe cloud, cybersecurity audit, AI chatbots, CRM dhe automatizim procesesh për bizneset në Tiranë.',
   body: `${hero({ crumb: '<span>Shërbimet</span><span aria-hidden="true">/</span><span>Teknologji</span>', h: 'Teknologji që e bën më të thjeshtë punën e përditshme.', lead: 'Teknologji web, zgjidhje IT, cybersecurity, chatbots me AI, CRM dhe automatizim.', acts: `<ul class="jl"><li>${lnk('#it', 'Zgjidhje IT')}</li><li>${lnk('#cyber', 'Cybersecurity')}</li><li>${lnk('#ai', 'AI &amp; Automation')}</li></ul>` })}
 ${svBlock('it', 'it')}
 ${svBlock('cyber', 'cyber', lnk('https://altus.al/scanner/', 'Website scanner falas'))}
@@ -372,7 +456,7 @@ ${next('/punet', 'Punët')}`,
 
 page({
   file: 'punet.html', key: 'punet', shape: 's', nav: 'punet',
-  title: 'Punët tona — 16 biznese shqiptare | ALTUS',
+  title: 'Punët Tona: Faqe Web & Marketing për 16 Biznese | ALTUS',
   desc: 'Faqe web, marketing dhe prezencë dixhitale për biznese shqiptare: klinika, resorte, restorante, taksi, media dhe dyqane online.',
   body: `${hero({ crumb: '<span>Punët</span>', h: 'Disa nga punët për klientët tanë.', lead: 'Faqe web, marketing dhe prezencë dixhitale për biznese shqiptare: klinika, resorte, restorante, taksi, media dhe dyqane online.' })}
 <section class="sec wk-s"><div class="w">
@@ -388,8 +472,8 @@ ${next('/paketat', 'Paketat')}`,
 
 page({
   file: 'paketat.html', key: 'paketat', shape: 'steps', nav: 'paketat',
-  title: 'Paketat & çmimet | ALTUS',
-  desc: 'Paketat e menaxhimit të social media dhe Altus Growth System, me çmime në ALL.',
+  title: 'Paketat & Çmimet e Marketingut Dixhital | ALTUS',
+  desc: 'Paketa social media nga 35.000 ALL/muaj dhe Altus Growth System me website, SEO, reklama, CRM dhe AI. Krahasoni çmimet dhe rezervoni konsultë falas.',
   body: `${hero({ sm: 1, crumb: '<span>Paketat</span>', h: 'Zgjidhni pikënisjen e duhur për biznesin.', lead: 'Konsultë fillestare falas: 20–30 minuta për të kuptuar nevojat, objektivat dhe hapat e ardhshëm.' })}
 ${packages(false)}
 ${band(['Diagnose', 'Build', 'Grow', 'Scale'])}
@@ -399,8 +483,8 @@ ${next('/media', 'Media')}`,
 
 page({
   file: 'media.html', key: 'media', shape: 'ring', nav: 'media',
-  title: 'Fotografi & video për evente | ALTUS',
-  desc: 'Fotografim profesional, video dhe montazh për gender reveal, ditëlindje, fejesa, pagëzime, dasma dhe Drone Show.',
+  title: 'Fotografi & Video për Dasma, Evente & Drone Show | ALTUS',
+  desc: 'Fotografim profesional, video dhe montazh për dasma, fejesa, pagëzime, ditëlindje dhe gender reveal, si dhe Drone Show me 200, 300 ose 500 dronë.',
   body: `${hero({ crumb: '<span>Media</span>', h: 'Fotografi &amp; video për evente.', lead: 'Fotografim profesional, video dhe montazh për gender reveal, ditëlindje, fejesa, pagëzime, dasma dhe Drone Show.', acts: btn('tel:+355692067636', 'Rezervo: 069 206 7636') })}
 <section class="sec"><div class="w">
 <div class="ds night">${drones('dr')}<div class="ds-t"><p class="md-k">Drone Show</p><h2 class="d2">200, 300 ose 500 dronë.</h2><p>Shfaqje me dronë deri në 15 minuta. Çmimi varion sipas dizajnit dhe kompleksitetit të shfaqjes.</p><p class="md-p">Nga <b>6.000</b> ALL / dron</p></div></div>
@@ -415,8 +499,8 @@ ${next('/rreth', 'Rreth nesh')}`,
 
 page({
   file: 'rreth.html', key: 'rreth', shape: 'inf', nav: 'rreth',
-  title: 'Rreth Altus — Një ekip marketingu dhe teknologjie në Tiranë',
-  desc: 'Ndihmojmë bizneset të prezantohen më mirë, të gjejnë klientë dhe të përmirësojnë mënyrën si punojnë.',
+  title: 'Rreth ALTUS | Ekip Marketingu & Teknologjie në Tiranë',
+  desc: 'ALTUS është një kompani rritjeje me bazë në Tiranë që kombinon strategji, marketing, kreativitet, teknologji, AI dhe cybersecurity për bizneset.',
   body: `${hero({ crumb: '<span>Rreth nesh</span>', h: 'Një ekip marketingu dhe teknologjie në Tiranë.', lead: 'Ndihmojmë bizneset të prezantohen më mirë, të gjejnë klientë dhe të përmirësojnë mënyrën si punojnë. Bashkojmë marketingun dixhital, përmbajtjen dhe teknologjinë sipas nevojave të çdo projekti.', acts: btn('/kontakt', 'Nis një bisedë') })}
 <section class="sec sv"><div class="w">${sh('Një kompani. Tre shtylla plotësuese.', 'Struktura jonë na lejon të kombinojmë ekspertizën e duhur pa e futur çdo klient në të njëjtën zgjidhje.')}
 <ul class="pl">
@@ -454,8 +538,8 @@ ${next('/kontakt', 'Kontakt')}`,
 
 page({
   file: 'kontakt.html', key: 'kontakt', shape: 'a', nav: 'kontakt',
-  title: 'Kontakt — Si mund t’ju ndihmojmë? | ALTUS',
-  desc: 'Na tregoni çfarë keni në mendje për biznesin tuaj. Së bashku përcaktojmë çfarë ju duhet dhe nga të fillojmë.',
+  title: 'Kontakt | ALTUS, Agjenci Marketingu në Tiranë',
+  desc: 'Kontaktoni ALTUS për marketing dixhital, faqe web, SEO, IT ose cybersecurity. Garden Building, Rruga e Kavajës, Tiranë. Tel. +355 69 206 7636.',
   body: `${hero({ crumb: '<span>Kontakt</span>', h: 'Si mund t’ju ndihmojmë?', lead: 'Na tregoni çfarë keni në mendje për biznesin tuaj. Së bashku përcaktojmë çfarë ju duhet dhe nga të fillojmë.', acts: btn(BOOK, 'Rezervoni konsultën') + `<p class="clock">Tiranë, ora tani <b data-clock>--:--</b></p>` })}
 <section class="sec"><div class="w">${sh('Zgjidhni mënyrën që i përshtatet bisedës.', 'Të gjitha kanalet të çojnë te i njëjti ekip, pa ndërmjetës dhe pa pritje në radhë.')}
 <ul class="chn">
@@ -473,3 +557,12 @@ page({
 ${cta('Çdo projekt niset me një bisedë të qartë.', 'Tregoni situatën dhe objektivin, ju tregojmë hapin e parë më të shpejtë drejt tij.', 'Rezervoni konsultën')}
 ${next('/', 'Kreu')}`,
 });
+
+/* ---------------- sitemap and robots ---------------- */
+const PRI = { home: '1.0', marketing: '0.9', teknologji: '0.9', travel: '0.8', paketat: '0.8', punet: '0.7', media: '0.7', rreth: '0.6', kontakt: '0.7' };
+writeFileSync(join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${SITEMAP.map(({ url, key }) => `<url><loc>${url}</loc><priority>${PRI[key] || '0.5'}</priority></url>`).join('\n')}
+</urlset>
+`);
+writeFileSync(join(OUT, 'robots.txt'), INDEX ? `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n` : 'User-agent: *\nAllow: /\n');
