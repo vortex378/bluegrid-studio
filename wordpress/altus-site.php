@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: ALTUS new website
- * Description: Serves the new ALTUS pages from ../altus-site (outside the web root). WordPress keeps the forms, scanner, chat, CRM, emails and tracking. ALTUS_SITE_MODE: 'off' (old site), 'preview' (new site only for visitors who opened /?altus_site_preview=1), 'on' (new site for everyone). Rollback: set the mode to 'off' or delete this file.
+ * Description: Serves the new ALTUS pages stored in wp-content/altus-site (each file starts with a PHP guard, so it cannot be opened directly). WordPress keeps the forms, scanner, chat, CRM, emails and tracking. ALTUS_SITE_MODE: 'off' (old site), 'preview' (new site only for visitors who opened /?altus_site_preview=1), 'on' (new site for everyone). Rollback: set the mode to 'off' or delete this file.
  * Version: 1.0.0
  */
 defined( 'ABSPATH' ) || exit;
@@ -9,7 +9,13 @@ defined( 'ABSPATH' ) || exit;
 if ( ! defined( 'ALTUS_SITE_MODE' ) ) {
 	define( 'ALTUS_SITE_MODE', 'preview' );
 }
-define( 'ALTUS_SITE_DIR', dirname( rtrim( ABSPATH, '/' ) ) . '/altus-site' );
+define( 'ALTUS_SITE_DIR', WP_CONTENT_DIR . '/altus-site' );
+
+function altus_site_read( $file ) {
+	$full = ALTUS_SITE_DIR . '/' . $file . '.php';
+	if ( ! is_readable( $full ) ) return '';
+	return (string) preg_replace( '#^<\?php[^\n]*\?>\n#', '', (string) file_get_contents( $full ), 1 );
+}
 
 /* The request path, read before other plugins can rewrite it. */
 $GLOBALS['altus_site_path'] = (function () {
@@ -110,7 +116,7 @@ add_action( 'wp', function () {
 		altus_site_go( '/' === $path ? '/' : $path, 302 );
 	}
 	if ( isset( $_GET['altus_site_debug'] ) ) {
-		header( 'X-Altus-Debug: mode=' . ALTUS_SITE_MODE . '; cookie=' . ( empty( $_COOKIE['altus_site_preview'] ) ? 0 : 1 ) . '; dir=' . ( is_dir( ALTUS_SITE_DIR ) ? 1 : 0 ) . '; readable=' . ( is_readable( ALTUS_SITE_DIR . '/index.html' ) ? 1 : 0 ) . '; path=' . rawurlencode( $path ) );
+		header( 'X-Altus-Debug: mode=' . ALTUS_SITE_MODE . '; cookie=' . ( empty( $_COOKIE['altus_site_preview'] ) ? 0 : 1 ) . '; dir=' . ( is_dir( ALTUS_SITE_DIR ) ? 1 : 0 ) . '; readable=' . ( is_readable( ALTUS_SITE_DIR . '/index.html.php' ) ? 1 : 0 ) . '; path=' . rawurlencode( $path ) );
 	}
 	if ( ! altus_site_on() || ! is_dir( ALTUS_SITE_DIR ) ) return;
 
@@ -121,11 +127,14 @@ add_action( 'wp', function () {
 	$suffix = '' === $qs ? '' : '?' . $qs;
 
 	// sitemaps
-	if ( '/wp-sitemap.xml' === $path && is_readable( ALTUS_SITE_DIR . '/sitemap.xml' ) ) {
+	if ( '/wp-sitemap.xml' === $path && '' !== ( $xml = altus_site_read( 'sitemap.xml' ) ) ) {
+		while ( ob_get_level() > 0 ) @ob_end_clean();
 		status_header( 200 );
+		header_remove( 'Expires' );
 		header( 'Content-Type: application/xml; charset=UTF-8' );
 		header( 'X-Robots-Tag: noindex, follow' );
-		if ( 'HEAD' !== $method ) readfile( ALTUS_SITE_DIR . '/sitemap.xml' );
+		header( 'Cache-Control: public, max-age=3600' );
+		if ( 'HEAD' !== $method ) echo $xml;
 		exit;
 	}
 	if ( preg_match( '#^/wp-sitemap-[a-z0-9_-]+\.xml$#', $path ) ) {
@@ -151,11 +160,9 @@ add_action( 'wp', function () {
 	elseif ( '/en' === $bare ) $file = 'en/index.html';
 	elseif ( preg_match( '#^/((?:en/)?(?:legal/)?[a-z0-9]+(?:-[a-z0-9]+)*)$#', $bare, $m ) && ! preg_match( '#(^|/)index$#', $m[1] ) ) $file = $m[1] . '.html';
 	else return;
-	$full = ALTUS_SITE_DIR . '/' . $file;
-	if ( ! is_readable( $full ) ) return;
-	if ( $bare !== $path ) altus_site_go( $bare . $suffix, 301 );
-	$html = (string) file_get_contents( $full );
+	$html = altus_site_read( $file );
 	if ( '' === $html ) return;
+	if ( $bare !== $path ) altus_site_go( $bare . $suffix, 301 );
 	$en = 0 === strpos( $bare, '/en' );
 
 	$head = altus_site_keep( altus_site_capture( 'wp_head' ), 'head' );

@@ -41,4 +41,4 @@ to the matching English pages in `vercel.json`.
 web root; assets in `httpdocs/assets`) and keeps WordPress for the lead form (nonce injected),
 scanner, HighLevel chat, CRM, emails, consent panel, GTM, Google Ads, Site Kit and Metricool tags.
 `ALTUS_SITE_MODE`: `off` (old site), `preview` (only browsers that opened `/?altus_site_preview=1`),
-`on` (everyone). Rollback: set `off` or delete the file. `deploy/altus-live-v5.zip` is the bundle.
+`on` (everyone). Rollback: set `off` or delete the file. Pages live in `wp-content/altus-site/*.html.php` (guarded), assets in `httpdocs/assets/`.
